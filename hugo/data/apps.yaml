@@ -13,3 +13,7 @@ apps:
     name: Skisa
   - slug: kountrain
     name: Kountrain
+  - slug: strelo
+    name: Strelo
+  - slug: ritoko
+    name: Ritoko
