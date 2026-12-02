@@ -1,15 +1,16 @@
 // How a visitor moves. One gesture set on every device: drag to look, tap the
-// floor to walk there, tap a painting to glide in front of it, drag there to
-// move along it and its label, tap again (or Esc) to step back from it, still
-// facing it, ready to walk on. Keyboard
-// walking on desktop, never required. No pointer lock, no joystick.
+// floor to walk there, tap a painting to glide in front of it, drag (or swipe
+// two fingers sideways on a trackpad) there to move along it and its label.
+// Tap again, press Esc, or keep pushing past its left or right side to step
+// back from it, still facing it, ready to walk on. Keyboard walking on
+// desktop, never required. No pointer lock, no joystick.
 
 import { MathUtils } from "../vendor/three/three.module.js";
 import { isWalkable, slide, route } from "../plan/walk-bounds.js";
 import { focusPose, standingPose, labelReach } from "../plan/focus-pose.js";
 import {
   EYE_HEIGHT, WALK_SPEED, TURN_SPEED, DRAG_SENSITIVITY, MAX_PITCH, TAP_MAX_MOVE_PX, TAP_MAX_MS,
-  GLIDE_BASE_SECONDS, GLIDE_SECONDS_PER_METRE, GLIDE_MAX_SECONDS, LABEL_HEIGHT,
+  GLIDE_BASE_SECONDS, GLIDE_SECONDS_PER_METRE, GLIDE_MAX_SECONDS, LABEL_HEIGHT, EXIT_PUSH_PX, WHEEL_GESTURE_GAP_MS,
 } from "../constants.js";
 
 const REACHABLE_STEPS = 20;
@@ -58,7 +59,8 @@ export function createNavigation({ canvas, camera, plan, pick, onFocusChange, zo
   let glide = null;
   let focused = null; // the artwork being looked at closely
   let pointer = null;
-  let jumped = false;
+  let wheel = { push: 0, time: -Infinity };
+  let poseChanged = false;
   let refitAfterGlide = false;
 
   function startGlide(target, { path = [target] } = {}) {
@@ -77,7 +79,7 @@ export function createNavigation({ canvas, camera, plan, pick, onFocusChange, zo
   function placeAt(target) {
     glide = null;
     Object.assign(pose, target);
-    jumped = true;
+    poseChanged = true;
   }
 
   function focus(artwork, { instant = false } = {}) {
@@ -114,17 +116,16 @@ export function createNavigation({ canvas, camera, plan, pick, onFocusChange, zo
 
   // In front of a painting, a drag slides the view along the wall, as a visitor
   // leans towards a corner of the canvas or the label, never past their edges.
-  // The content follows the finger at any zoom.
+  // The content follows the finger at any zoom. Returns how far, in pixels, the
+  // drag went past the painting's left or right side.
   function pan(dx, dy) {
     const { centre, normal, right, frame, label, width } = focused;
     const offsetX = pose.x - centre.x;
     const offsetZ = pose.z - centre.z;
     const distance = offsetX * normal.x + offsetZ * normal.z;
     const metresPerPixel = (2 * distance * Math.tan(MathUtils.degToRad(camera.fov) / 2)) / canvas.clientHeight;
-    const lateral = MathUtils.clamp(
-      offsetX * right.x + offsetZ * right.z - dx * metresPerPixel,
-      -width / 2, labelReach(focused),
-    );
+    const wanted = offsetX * right.x + offsetZ * right.z - dx * metresPerPixel;
+    const lateral = MathUtils.clamp(wanted, -width / 2, labelReach(focused));
     pose.x = centre.x + right.x * lateral + normal.x * distance;
     pose.z = centre.z + right.z * lateral + normal.z * distance;
     pose.y = MathUtils.clamp(
@@ -132,6 +133,17 @@ export function createNavigation({ canvas, camera, plan, pick, onFocusChange, zo
       Math.min(centre.y - frame.outerHeight / 2, label.y - (LABEL_HEIGHT * label.scale) / 2),
       centre.y + frame.outerHeight / 2,
     );
+    poseChanged = true;
+    return (lateral - wanted) / metresPerPixel;
+  }
+
+  // Pushing on past a side adds up; easing back inside starts over. Returns
+  // the new total, and steps back from the painting once it is far enough.
+  function push(total, dx, dy) {
+    const beyond = pan(dx, dy);
+    const next = beyond ? total + beyond : 0;
+    if (Math.abs(next) > EXIT_PUSH_PX) unfocus();
+    return next;
   }
 
   // The nearest walkable spot on the way from the target back to the visitor.
@@ -162,7 +174,7 @@ export function createNavigation({ canvas, camera, plan, pick, onFocusChange, zo
   canvas.addEventListener("pointerdown", (event) => {
     if (pointer || event.button !== PRIMARY_BUTTON) return;
     pointer = {
-      id: event.pointerId, x: event.clientX, y: event.clientY, time: performance.now(), isDrag: false, moved: false,
+      id: event.pointerId, x: event.clientX, y: event.clientY, time: performance.now(), isDrag: false, push: 0,
     };
     canvas.setPointerCapture(event.pointerId);
   });
@@ -185,11 +197,11 @@ export function createNavigation({ canvas, camera, plan, pick, onFocusChange, zo
     pointer.x = event.clientX;
     pointer.y = event.clientY;
     if (glide) return;
-    pointer.moved = true;
     if (focused) {
-      pan(dx, dy);
+      pointer.push = push(pointer.push, dx, dy);
       return;
     }
+    poseChanged = true;
     const sensitivity = DRAG_SENSITIVITY / zoom.level(); // magnified views turn slower, like a telescope
     pose.yaw += dx * sensitivity;
     pose.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, pose.pitch + dy * sensitivity));
@@ -203,6 +215,15 @@ export function createNavigation({ canvas, camera, plan, pick, onFocusChange, zo
   };
   canvas.addEventListener("pointerup", (event) => endPointer(event, false));
   canvas.addEventListener("pointercancel", (event) => endPointer(event, true));
+
+  // A trackpad swipe sideways moves along the painting as a drag does; the
+  // wheel's other uses (zoom) belong to zoom.js.
+  canvas.addEventListener("wheel", (event) => {
+    if (!focused || glide || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+    const now = performance.now();
+    const total = now - wheel.time > WHEEL_GESTURE_GAP_MS ? 0 : wheel.push;
+    wheel = { push: push(total, -event.deltaX, 0), time: now };
+  }, { passive: true });
 
   window.addEventListener("keydown", (event) => {
     if (event.target.closest?.("#header")) return;
@@ -262,9 +283,8 @@ export function createNavigation({ canvas, camera, plan, pick, onFocusChange, zo
     } else if (!focused) {
       moved = walk(seconds);
     }
-    if (pointer?.moved || jumped) {
-      if (pointer) pointer.moved = false;
-      jumped = false;
+    if (poseChanged) {
+      poseChanged = false;
       moved = true;
     }
     if (moved) {

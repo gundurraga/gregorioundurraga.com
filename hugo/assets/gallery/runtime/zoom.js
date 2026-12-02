@@ -35,6 +35,7 @@ export function createZoomGestures(canvas, onZoom) {
 
   canvas.addEventListener("wheel", (event) => {
     event.preventDefault();
+    if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return; // a sideways swipe, see navigation.js
     onZoom(Math.exp(-event.deltaY * WHEEL_ZOOM_RATE));
   }, { passive: false });
   // Safari's own pinch would zoom the whole page instead.
