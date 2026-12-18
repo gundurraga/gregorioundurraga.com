@@ -31,6 +31,8 @@ A static site built with [Hugo](https://gohugo.io), available in eight languages
 - `deploy.sh`: build and publish
 - `build-paintings-zip.sh`: package the full-resolution collection as a Release asset, and record its painting count and size for the "Download all" dialog. Run it whenever the paintings change; the build fails while the zip holds a different number of paintings than the site.
 
+When the paintings change, also rebuild the card on the paintingstack.com home page, one image with every painting: `python3 painting-mosaic.py` in the paintingstack repo next to this one.
+
 ## License
 
 The paintings are public domain (CC0). The site's code is released under the MIT License (see `LICENSE`).
