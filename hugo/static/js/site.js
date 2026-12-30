@@ -56,21 +56,35 @@ let anchoring = false;
   });
 })();
 
-// ---- Menu toggles (referenced by inline onclick in the header).
-function showMenu(toggle) {
-  toggle.classList.toggle("in-view");
-  document.querySelector("#menu").classList.toggle("in-view");
-  document.querySelector(".languages").classList.remove("lang-in-view");
-}
-function showLanguages() {
-  document.querySelector(".languages").classList.toggle("lang-in-view");
-}
-function closeMenu() {
-  document.querySelectorAll(".nav-toggle, #menu").forEach((element) => element.classList.remove("in-view"));
-  document.querySelector(".languages").classList.remove("lang-in-view");
-}
-
 document.addEventListener("DOMContentLoaded", () => {
+  // ---- Menu. Each button's aria-expanded is the open state: CSS shows what it
+  // controls, and a screen reader says it.
+  const header = document.querySelector("#header");
+  const menuToggle = header.querySelector(".nav-toggle");
+  const languageToggle = header.querySelector(".language-toggle");
+  const isOpen = (toggle) => toggle.getAttribute("aria-expanded") === "true";
+  const setOpen = (toggle, open) => toggle.setAttribute("aria-expanded", String(open));
+  const closeMenu = () => [menuToggle, languageToggle].forEach((toggle) => setOpen(toggle, false));
+
+  menuToggle.addEventListener("click", () => {
+    const open = !isOpen(menuToggle);
+    closeMenu();
+    setOpen(menuToggle, open);
+  });
+  languageToggle.addEventListener("click", () => setOpen(languageToggle, !isOpen(languageToggle)));
+  // It closes with Escape, and when a click or the keyboard goes elsewhere.
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !isOpen(menuToggle)) return;
+    closeMenu();
+    menuToggle.focus();
+  });
+  document.addEventListener("click", (event) => {
+    if (!header.contains(event.target)) closeMenu();
+  });
+  document.addEventListener("focusin", (event) => {
+    if (!header.contains(event.target)) closeMenu();
+  });
+
   // ---- Zoom on the detail image.
   const zoomImage = document.querySelector("img.zoom");
   if (zoomImage) wheelzoom(zoomImage);
@@ -97,8 +111,9 @@ document.addEventListener("DOMContentLoaded", () => {
     window.umami?.track("download_all");
   });
 
-  // ---- Header hides while scrolling down; the menu closes on scroll or a click outside it.
-  const header = document.querySelector("#header");
+  // ---- Header hides while scrolling down, taking the menu with it, and comes
+  // back when the keyboard reaches it.
+  header.addEventListener("focusin", () => header.classList.remove("scrollUp"));
   // Start from wherever the page actually is: landing on a #slug anchor means we
   // open partway down, and comparing that against 0 would read as a scroll and
   // hide the header the moment you arrive.
@@ -115,24 +130,8 @@ document.addEventListener("DOMContentLoaded", () => {
     lastScrollY = scrollY;
   });
 
-  document.addEventListener("click", (event) => {
-    const menu = document.querySelector("#menu");
-    const toggle = document.querySelector(".nav-toggle");
-    if (!menu.contains(event.target) && !toggle.contains(event.target)) closeMenu();
-  });
+  // ---- Thumbnail strip tracking.
+  document.querySelectorAll(".carousel a[href^='#']").forEach((link) => link.addEventListener("click", () => {
+    window.umami?.track("carousel_click", { painting: link.hash.slice(1) });
+  }));
 });
-
-function backTop() {
-  document.body.scrollTop = 0;
-  document.documentElement.scrollTop = 0;
-  document.querySelector("#header").classList.remove("scrollUp");
-}
-
-// ---- Carousel helpers (top thumbnail strip on the home page).
-function scrollSmoothTo(elementId) {
-  const element = document.getElementById(elementId);
-  if (element) element.scrollIntoView({ block: "start", behavior: "smooth" });
-}
-function trackCarouselClick(slug) {
-  window.umami?.track("carousel_click", { painting: slug });
-}

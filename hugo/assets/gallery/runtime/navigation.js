@@ -226,7 +226,7 @@ export function createNavigation({ canvas, camera, plan, pick, onFocusChange, zo
   }, { passive: true });
 
   window.addEventListener("keydown", (event) => {
-    if (event.target.closest?.("#header")) return;
+    if (event.target.closest?.("#header, .gallery-list")) return; // the keyboard is on the page, not in the room
     // macOS sends no keyup for a key released while Cmd is held: it would walk forever.
     if (event.metaKey || event.ctrlKey || event.altKey) {
       pressed.clear();

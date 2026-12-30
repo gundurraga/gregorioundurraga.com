@@ -102,7 +102,19 @@ html.gallery-is-3d #gallery-canvas {
   font-weight: 700;
 }
 
-html.gallery-is-3d .gallery-list {
+/* The list steps in over the 3D view while the keyboard is moving through it, so
+   nobody is ever on a link they cannot see. */
+html.gallery-is-3d .gallery-list:focus-within {
+  position: fixed;
+  inset: 57px 0 0;
+  max-width: none;
+  padding: 24px max(16px, calc(50vw - 360px)) 48px;
+  overflow-y: auto;
+  background: var(--background-color);
+  z-index: 3;
+}
+
+html.gallery-is-3d .gallery-list:not(:focus-within) {
   position: absolute;
   width: 1px;
   height: 1px;

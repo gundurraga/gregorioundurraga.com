@@ -11,58 +11,44 @@
     <span>{{ i18n "home" }}</span>
   </a>
   {{ end }}
-  <div class="nav-toggle" onclick="showMenu(this)">
-    <div class="bar bar1"></div>
-    <div class="bar bar2"></div>
-    <div class="bar bar3"></div>
-  </div>
+  <button class="nav-toggle" type="button" aria-label="{{ i18n "menu" }}" aria-expanded="false" aria-controls="menu">
+    <span class="bar bar1"></span>
+    <span class="bar bar2"></span>
+    <span class="bar bar3"></span>
+  </button>
 
   <ul id="menu">
     {{ if eq .Section "gallery" }}
     <li>
-      <a href="{{ .Site.Home.RelPermalink }}">
-        <div class="menu-link"><h4>{{ partial "icon.html" "home" }}<span>{{ i18n "home" }}</span></h4></div>
-      </a>
+      <a class="menu-link" href="{{ .Site.Home.RelPermalink }}">{{ partial "icon.html" "home" }}<span>{{ i18n "home" }}</span></a>
     </li>
     {{ else }}
     {{ with site.GetPage "/gallery" }}
     <li>
-      <a href="{{ .RelPermalink }}">
-        <div class="menu-link"><h4>{{ partial "icon.html" "cube" }}<span>{{ i18n "gallery3d" }}</span></h4></div>
-      </a>
+      <a class="menu-link" href="{{ .RelPermalink }}">{{ partial "icon.html" "cube" }}<span>{{ i18n "gallery3d" }}</span></a>
     </li>
     {{ end }}
     {{ end }}
     <li>
-      <div class="menu-link language-toggle" onclick="showLanguages()">
-        <h4>{{ partial "icon.html" "globe" }}<span>{{ i18n "language" }}: {{ .Site.Language.Lang | upper }}</span></h4>
-      </div>
-    </li>
-    <div class="languages">
-      {{ range .AllTranslations }}
+      <button class="menu-link language-toggle" type="button" aria-expanded="false" aria-controls="languages">
+        {{ partial "icon.html" "globe" }}<span>{{ i18n "language" }}: {{ .Site.Language.Lang | upper }}</span>
+      </button>
+      <ul id="languages" class="languages">
+        {{ range .AllTranslations }}
         <li>
-          <a href="{{ .RelPermalink }}">
-            <div class="menu-link{{ if eq .Language.Lang $.Site.Language.Lang }} current{{ end }}">
-              <h4>{{ .Language.Label }}</h4>
-            </div>
-          </a>
+          <a class="menu-link" href="{{ .RelPermalink }}" lang="{{ .Language.Locale }}"{{ if eq .Language.Lang $.Site.Language.Lang }} aria-current="true"{{ end }}>{{ .Language.Label }}</a>
         </li>
-      {{ end }}
-    </div>
-    <li>
-      <a href="{{ site.Params.collectedWorksZip }}" data-download-all>
-        <div class="menu-link"><h4>{{ partial "icon.html" "download" }}<span>{{ i18n "downloadAll" }}</span></h4></div>
-      </a>
+        {{ end }}
+      </ul>
     </li>
     <li>
-      <a href="https://www.instagram.com/gregorioundurraga/" target="_blank" rel="noopener">
-        <div class="menu-link"><h4>{{ partial "icon.html" "instagram" }}<span>Instagram</span></h4></div>
-      </a>
+      <a class="menu-link" href="{{ site.Params.collectedWorksZip }}" data-download-all>{{ partial "icon.html" "download" }}<span>{{ i18n "downloadAll" }}</span></a>
     </li>
     <li>
-      <a href="https://paintingstack.com" target="_blank" rel="noopener">
-        <div class="menu-link"><h4>{{ partial "icon.html" "paintingstack" }}<span>Paintingstack</span></h4></div>
-      </a>
+      <a class="menu-link" href="https://www.instagram.com/gregorioundurraga/" target="_blank" rel="noopener">{{ partial "icon.html" "instagram" }}<span>Instagram</span></a>
+    </li>
+    <li>
+      <a class="menu-link" href="https://paintingstack.com" target="_blank" rel="noopener">{{ partial "icon.html" "paintingstack" }}<span>Paintingstack</span></a>
     </li>
   </ul>
 

@@ -96,7 +96,6 @@
 .progressive {
   position: relative;
   display: block;
-  outline: none;
   overflow: hidden;
 }
 
@@ -157,21 +156,14 @@
   max-width: 12rem;
 }
 
-.card-info h4 {
+.card-info h2,
+.card-info p {
   margin: 0;
   font-size: 0.75rem;
   font-weight: 300;
   line-height: 1.2rem;
   width: max-content;
   max-width: inherit;
-}
-
-.card-info h5 {
-  margin: 0;
-  font-size: 0.75rem;
-  font-weight: 300;
-  line-height: 1.2rem;
-  width: max-content;
 }
 
 /* Footer */
@@ -197,7 +189,7 @@ footer {
   top: 50%;
   margin-top: -1rem;
   right: 25px;
-  cursor: pointer;
+  color: inherit;
 }
 
 .back-to-top:hover {

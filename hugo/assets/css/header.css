@@ -65,20 +65,22 @@ nav.scrollUp {
   display: block;
   cursor: pointer;
   position: absolute;
-  height: 36px;
+  width: 48px;
+  height: 48px;
   top: 50%;
   margin-top: -24px;
   right: 17px;
   padding: 6px 8px;
+  border: 0;
+  background: none;
 }
 
-.nav-toggle:hover,
-.nav-toggle:focus {
+.nav-toggle:hover {
   background-color: var(--postBackground-color);
-  outline: 0;
 }
 
 .bar {
+  display: block;
   width: 32px;
   height: 4px;
   background-color: var(--menuIcon-color);
@@ -86,16 +88,16 @@ nav.scrollUp {
   transition: 0.2s;
 }
 
-.in-view .bar1 {
+[aria-expanded="true"] .bar1 {
   transform: translate(0, 10px) rotate(-45deg);
   background: var(--menuCross-color);
 }
 
-.in-view .bar2 {
+[aria-expanded="true"] .bar2 {
   opacity: 0;
 }
 
-.in-view .bar3 {
+[aria-expanded="true"] .bar3 {
   transform: translate(0, -10px) rotate(45deg);
   background: var(--menuCross-color);
 }
@@ -119,45 +121,53 @@ nav.scrollUp {
 
 #menu li {
   display: flex;
+  flex-wrap: wrap;
   padding: 5px 10px;
   font-size: 1rem;
   border-bottom: 1px solid var(--mobile-postBorder-color);
 }
 
-#menu .languages {
+/* Edge to edge inside its menu entry, below the button that opens it. */
+.languages {
   display: none;
+  flex: 0 0 calc(100% + 20px);
+  margin: 5px -10px -5px;
+  border-top: 1px solid var(--mobile-postBorder-color);
   background-color: var(--header-color);
 }
 
-#menu li h4 {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  line-height: 30px;
-  margin: 0;
-  padding: 5px 10px;
-  font-weight: 400;
-  vertical-align: middle;
+#menu .languages li:last-child {
+  border-bottom: 0;
 }
 
-#menu li h4 .icon {
-  flex: none;
-  font-size: 1.1rem;
-}
-
-#menu.in-view {
+.nav-toggle[aria-expanded="true"] ~ #menu {
   visibility: visible;
   opacity: 1;
 }
 
-#menu .languages.lang-in-view {
+.language-toggle[aria-expanded="true"] + .languages {
   display: block;
 }
 
 .menu-link {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 15px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 400;
+  line-height: 30px;
+  letter-spacing: inherit;
+  color: var(--font-secondColor);
   cursor: pointer;
-  padding: 0 5px;
+}
+
+.menu-link .icon {
+  flex: none;
+  font-size: 1.1rem;
 }
 
 .menu-link:hover {

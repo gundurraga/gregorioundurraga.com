@@ -18,8 +18,10 @@
            7MB home page and a 1MB one. */}}
       {{ $thumb := $master.Resize "x360 webp q75" }}
       <div class="carousel-item">
-        <a onclick="trackCarouselClick('{{ .Params.slug }}'); scrollSmoothTo('{{ .Params.slug }}')">
-          <img src="{{ $thumb.RelPermalink }}" alt="{{ .Params.titleEn }}"
+        {{/* Out of the keyboard's way: it would be one stop per painting, and
+             the same paintings follow right below. */}}
+        <a href="#{{ .Params.slug }}" tabindex="-1">
+          <img src="{{ $thumb.RelPermalink }}" alt="{{ .Title }}"
                width="{{ $thumb.Width }}" height="{{ $thumb.Height }}"
                {{ if ge $i 8 }}loading="lazy" {{ end }}decoding="async" />
         </a>
@@ -43,20 +45,20 @@
           <img src="{{ printf "images/gundurraga/preview/%s.jpg" .Params.slug | relURL }}" class="preview"
                width="{{ $master.Width }}" height="{{ $master.Height }}"
                {{ if eq $i 0 }}fetchpriority="high" {{ else }}loading="lazy" {{ end }}decoding="async"
-               alt="Gregorio Undurraga - {{ .Params.titleEn }} ({{ .Params.year }})" />
+               alt="Gregorio Undurraga, {{ .Title }} ({{ .Params.year }})" />
         </a>
       </div>
     </div>
     <div class="card-info">
       <div class="card-text">
-        <h4>
+        <h2>
           <a href="{{ .RelPermalink }}"><strong><span class="uppercase">{{ .Title }}</span>, {{ .Params.year }}</strong></a>
-        </h4>
-        <h5>
+        </h2>
+        <p>
           <span>{{ .Params.media }}</span><br />
           {{ .Params.dimensions }}<br />
-          <span>{{ .Params.location }}</span><br />
-        </h5>
+          <span>{{ .Params.location }}</span>
+        </p>
       </div>
     </div>
   </article>

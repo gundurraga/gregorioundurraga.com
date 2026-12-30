@@ -8,9 +8,9 @@
     {{ range hugo.Data.apps.apps }}
     <div class="carousel-item">
       <a href="{{ printf "%s%s/" $base .slug }}" target="_blank" rel="noopener"
-         aria-label="{{ .name }} — Paintingstack">
+         aria-label="{{ .name }}, Paintingstack">
         <span class="apps-strip-icon">
-          <img src="{{ printf "app-icons/%s.png" .slug | relURL }}" alt="{{ .name }}"
+          <img src="{{ printf "app-icons/%s.png" .slug | relURL }}" alt=""
                width="128" height="128" loading="lazy" />
         </span>
       </a>

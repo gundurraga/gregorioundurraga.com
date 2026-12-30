@@ -7,12 +7,13 @@
   --desktop-postBorder-color: rgb(228, 228, 228);
   --header-color: rgb(245, 245, 245, 0.65);
   --lineHeadFooter-color: var(--mobile-postBorder-color);
-  --menuIcon-color: rgb(160, 160, 160);
+  --menuIcon-color: rgb(135, 135, 135);
   --menuCross-color: rgb(255, 184, 28);
   --menuBackground-color: rgb(230, 230, 230, 0.97);
   --font-firstColor: rgb(70, 70, 70);
   --font-secondColor: rgb(80, 80, 80);
   --font-thirdColor: rgb(60, 60, 60);
+  --font-quietColor: rgb(105, 105, 105);
   --frame-secondColor: rgb(199, 199, 199);
   --frame-firstColor: rgb(220, 220, 220);
   --frameShadow-color: rgb(180, 180, 180);
@@ -24,7 +25,17 @@
 
 * {
   -webkit-tap-highlight-color: transparent !important;
-  outline: 0 !important;
+}
+
+/* Where the keyboard is. A click or a tap never shows it. */
+:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--logo-firstColor);
+  outline-offset: 2px;
+}
+
+a:focus:not(:focus-visible) {
+  outline: 0;
 }
 
 .uppercase {
@@ -98,14 +109,6 @@ strong {
 
 a {
   text-decoration: none;
-}
-
-h4 {
-  font-size: 0.9rem;
-  font-weight: 300;
-  margin: 16px 20px;
-  line-height: 1.2rem;
-  color: var(--font-secondColor);
 }
 
 /* The loader: the framed logo, until the page is ready. */
