@@ -15,12 +15,6 @@ disableKinds = ['taxonomy', 'term', 'rss']
 [pagination]
   pagerSize = 200 # 88 paintings on one home page, never paginate the home page
 
-# llms.txt: a plain-text map of the site for LLMs (emerging convention).
-[outputFormats.llms]
-  mediaType = 'text/plain'
-  baseName = 'llms'
-  isPlainText = true
-  notAlternative = true
 # paintings.json: a machine-readable index of every painting (slug, title, year,
 # 900px image URL), read by the Paintingstack social bot.
 [outputFormats.paintings]
@@ -29,7 +23,7 @@ disableKinds = ['taxonomy', 'term', 'rss']
   isPlainText = true
   notAlternative = true
 [outputs]
-  home = ['HTML', 'llms', 'paintings']
+  home = ['HTML', 'paintings']
 
 [languages]
   [languages.en]
