@@ -29,10 +29,10 @@ if (holdsReveal) document.addEventListener("page-ready", revealAfterFloor, { onc
 else window.addEventListener("load", revealAfterFloor);
 setTimeout(revealBody, holdsReveal ? MAX_HELD_LOADER_MS : MAX_LOADER_MS);
 
-// ---- Deep-link back into the gallery (#<slug>), so leaving a
-// painting page returns you to that painting instead of the top. Images stream
-// in and shift the page under us, so re-anchor for a moment after load, and let
-// go the instant the visitor takes over.
+// ---- Deep-link back into the gallery (#<slug>), so leaving a painting page
+// returns you to that painting instead of the top. Images stream in and shift
+// the page under us, so re-anchor for a moment after load, and let go the
+// instant the visitor takes over.
 // While this is true the page is being positioned by us, not by the visitor, so
 // the header must not read those jumps as scrolling and slide itself away.
 let anchoring = false;
@@ -56,29 +56,43 @@ let anchoring = false;
   });
 })();
 
-// ---- Menu toggles (referenced by inline onclick in the header).
-function showMenu(toggle) {
-  toggle.classList.toggle("in-view");
-  document.querySelector("#menu").classList.toggle("in-view");
-  document.querySelector(".languages").classList.remove("lang-in-view");
-}
-function showLanguages() {
-  document.querySelector(".languages").classList.toggle("lang-in-view");
-}
-function closeMenu() {
-  document.querySelectorAll(".nav-toggle, #menu").forEach((element) => element.classList.remove("in-view"));
-  document.querySelector(".languages").classList.remove("lang-in-view");
-}
-
 document.addEventListener("DOMContentLoaded", () => {
+  // ---- Menu. Each button's aria-expanded is the open state: CSS shows what it
+  // controls, and a screen reader says it.
+  const header = document.querySelector("#header");
+  const menuToggle = header.querySelector(".nav-toggle");
+  const languageToggle = header.querySelector(".language-toggle");
+  const isOpen = (toggle) => toggle.getAttribute("aria-expanded") === "true";
+  const setOpen = (toggle, open) => toggle.setAttribute("aria-expanded", String(open));
+  const closeMenu = () => [menuToggle, languageToggle].forEach((toggle) => setOpen(toggle, false));
+
+  menuToggle.addEventListener("click", () => {
+    const open = !isOpen(menuToggle);
+    closeMenu();
+    setOpen(menuToggle, open);
+  });
+  languageToggle.addEventListener("click", () => setOpen(languageToggle, !isOpen(languageToggle)));
+  // It closes with Escape, and when a click or the keyboard goes elsewhere.
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !isOpen(menuToggle)) return;
+    closeMenu();
+    menuToggle.focus();
+  });
+  document.addEventListener("click", (event) => {
+    if (!header.contains(event.target)) closeMenu();
+  });
+  document.addEventListener("focusin", (event) => {
+    if (!header.contains(event.target)) closeMenu();
+  });
+
   // ---- Zoom on the detail image.
   const zoomImage = document.querySelector("img.zoom");
-  if (zoomImage && typeof wheelzoom === "function") wheelzoom(zoomImage);
+  if (zoomImage) wheelzoom(zoomImage);
 
   // ---- Download tracking.
   const paintingDownload = document.querySelector(".painting-download");
   if (paintingDownload) paintingDownload.addEventListener("click", () => {
-    if (typeof umami !== "undefined") umami.track("painting_download", { painting: paintingDownload.dataset.painting });
+    window.umami?.track("painting_download", { painting: paintingDownload.dataset.painting });
   });
 
   // ---- "Download all" asks first: it is one large zip.
@@ -94,17 +108,18 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   downloadDialog.querySelector(".download-dialog-confirm").addEventListener("click", () => {
     downloadDialog.close();
-    if (typeof umami !== "undefined") umami.track("download_all");
+    window.umami?.track("download_all");
   });
 
-  // ---- Header hides while scrolling down; the menu closes on scroll or a click outside it.
-  const header = document.querySelector("#header");
-  // Start from wherever the page actually is: landing on a #slug anchor
-  // means we open partway down, and comparing that against 0 would read as a
-  // scroll and hide the header the moment you arrive.
-  let lastScrollY = window.pageYOffset;
+  // ---- Header hides while scrolling down, taking the menu with it, and comes
+  // back when the keyboard reaches it.
+  header.addEventListener("focusin", () => header.classList.remove("scrollUp"));
+  // Start from wherever the page actually is: landing on a #slug anchor means we
+  // open partway down, and comparing that against 0 would read as a scroll and
+  // hide the header the moment you arrive.
+  let lastScrollY = window.scrollY;
   window.addEventListener("scroll", () => {
-    const scrollY = window.pageYOffset;
+    const { scrollY } = window;
     if (anchoring) { lastScrollY = scrollY; return; }
     if (lastScrollY < scrollY && scrollY > 112) {
       header.classList.add("scrollUp");
@@ -115,24 +130,8 @@ document.addEventListener("DOMContentLoaded", () => {
     lastScrollY = scrollY;
   });
 
-  document.addEventListener("click", (event) => {
-    const menu = document.querySelector("#menu");
-    const toggle = document.querySelector(".nav-toggle");
-    if (!menu.contains(event.target) && !toggle.contains(event.target)) closeMenu();
-  });
+  // ---- Thumbnail strip tracking.
+  document.querySelectorAll(".carousel a[href^='#']").forEach((link) => link.addEventListener("click", () => {
+    window.umami?.track("carousel_click", { painting: link.hash.slice(1) });
+  }));
 });
-
-function backTop() {
-  document.body.scrollTop = 0;
-  document.documentElement.scrollTop = 0;
-  document.querySelector("#header").classList.remove("scrollUp");
-}
-
-// ---- Carousel helpers (top thumbnail strip on the home page).
-function scrollSmoothTo(elementId) {
-  const element = document.getElementById(elementId);
-  if (element) element.scrollIntoView({ block: "start", behavior: "smooth" });
-}
-function trackCarouselClick(slug) {
-  if (typeof umami !== "undefined") umami.track("carousel_click", { painting: slug });
-}
