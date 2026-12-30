@@ -37,13 +37,13 @@ disableKinds = ['taxonomy', 'term', 'rss']
     locale = 'es-ES'
     weight = 2
     [languages.es.params]
-      description = 'Pinturas de Gregorio Undurraga. Todas las obras son de dominio público, libres para descargar.'
+      description = 'Pinturas de Gregorio Undurraga. Todas las obras son de dominio público y de libre descarga.'
   [languages.fr]
     label = 'Français'
     locale = 'fr-FR'
     weight = 3
     [languages.fr.params]
-      description = 'Peintures de Gregorio Undurraga. Toutes les œuvres sont dans le domaine public, libres à télécharger.'
+      description = 'Peintures de Gregorio Undurraga. Toutes les œuvres sont dans le domaine public, en téléchargement libre.'
   [languages.de]
     label = 'Deutsch'
     locale = 'de-DE'
@@ -61,7 +61,7 @@ disableKinds = ['taxonomy', 'term', 'rss']
     locale = 'ko-KR'
     weight = 7
     [languages.ko.params]
-      description = '그레고리오 운두라가의 그림. 모든 작품은 퍼블릭 도메인으로 자유롭게 내려받을 수 있어요.'
+      description = '그레고리오 운두라가의 그림. 모든 작품은 퍼블릭 도메인이라 자유롭게 다운로드할 수 있어요.'
   [languages.ru]
     label = 'Русский'
     locale = 'ru-RU'
@@ -73,7 +73,7 @@ disableKinds = ['taxonomy', 'term', 'rss']
     locale = 'zh-Hant'
     weight = 8
     [languages.zh-hant.params]
-      description = '葛雷戈里歐・翁杜拉加的畫作。所有作品皆為公有領域，可自由下載。'
+      description = '葛雷戈里歐・翁杜拉加的畫作。所有作品皆屬於公共領域，可自由下載。'
 
 # Mount the images folder instead of copying it into static/.
 # A content adapter runs once per mount-language binding, so each language needs
