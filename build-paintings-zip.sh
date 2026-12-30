@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Build a full-resolution zip of every painting and publish it as a GitHub
-# Release asset, at the stable URL the site's "Download all" links to
-# (params.collectedWorksZip in hugo/hugo.toml). Run this whenever the paintings
-# change; the build fails while its painting count differs from the site's.
-# Needs `gh` auth.
+# Everything made from the whole collection: the picture link previews show, and
+# a full-resolution zip published as a GitHub Release asset, at the stable URL
+# the site's "Download all" links to (params.collectedWorksZip in
+# hugo/hugo.toml). Run this whenever the paintings change; the build fails while
+# the zip's painting count differs from the site's.
+# Needs `gh` auth, and Python with Pillow.
 #
 # The zip is built in a temp dir, never committed (it is far over GitHub's 100MB
 # per-file limit; Release assets allow up to 2GB, which is why we use a Release).
@@ -18,6 +19,7 @@ trap 'rm -rf "$TMP"' EXIT
 ZIP="$TMP/$ASSET"
 
 ./strip-location.sh
+./share-image.py
 
 echo "==> Zipping $SRC ..."
 # -j flattens (just the .jpg files, no directory nesting); -X drops extra metadata.

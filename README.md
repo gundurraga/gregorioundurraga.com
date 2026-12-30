@@ -29,8 +29,9 @@ A static site built with [Hugo](https://gohugo.io), available in eight languages
 - `images/gundurraga/`: the paintings at every resolution, plus the full-resolution originals
 - `docs/`: the built site GitHub Pages serves (generated, not edited by hand)
 - `deploy.sh`: build and publish
-- `build-paintings-zip.sh`: package the full-resolution collection as a Release asset, and record its painting count and size for the "Download all" dialog. Run it whenever the paintings change; the build fails while the zip holds a different number of paintings than the site.
-- `strip-location.sh`: remove GPS coordinates from every image before it is published. The other two scripts run it.
+- `build-paintings-zip.sh`: package the full-resolution collection as a Release asset, record its painting count and size for the "Download all" dialog, and redraw the share image. Run it whenever the paintings change; the build fails while the zip holds a different number of paintings than the site.
+- `share-image.py`: lay out every painting in the one picture link previews show
+- `strip-location.sh`: remove GPS coordinates from every image before it is published. `deploy.sh` and `build-paintings-zip.sh` run it.
 
 ## License
 
