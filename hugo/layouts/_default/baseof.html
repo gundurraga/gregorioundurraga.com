@@ -1,13 +1,11 @@
 <!DOCTYPE html>
-<html lang="{{ .Site.Language.Locale | default .Site.Language.Lang }}">
+<html lang="{{ .Site.Language.Locale }}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     {{ partial "seo-head.html" . }}
 
-    <link href="{{ "css/reset.min.css" | relURL }}" rel="stylesheet" />
-    {{/* Self-hosted Roboto Condensed (@font-face) + styles, one fingerprinted bundle. */}}
-    {{ $css := slice (resources.Get "css/fonts.css") (resources.Get "css/base.css") (resources.Get "css/header.css") (resources.Get "css/content.css") (resources.Get "css/site.css") | resources.Concat "css/app.css" }}
+    {{ $css := slice (resources.Get "css/reset.min.css") (resources.Get "css/fonts.css") (resources.Get "css/base.css") (resources.Get "css/header.css") (resources.Get "css/content.css") (resources.Get "css/site.css") | resources.Concat "css/app.css" }}
     {{ if hugo.IsProduction }}{{ $css = $css | minify | fingerprint }}{{ end }}
     <link href="{{ $css.RelPermalink }}" rel="stylesheet"{{ with $css.Data.Integrity }} integrity="{{ . }}"{{ end }} />
     {{ block "head" . }}{{ end }}
@@ -23,7 +21,6 @@
 
     {{ partial "favicon.html" . }}
 
-    <!-- Umami Analytics -->
     <script
       defer
       src="https://analytics.paintingstack.com/script.js"
@@ -48,10 +45,7 @@
     </footer>
     {{ end }}
 
-    {{ block "scripts" . }}
-    <script src="{{ "js/progressive-image.min.js" | relURL }}"></script>
-    <script src="{{ "js/wheelzoom.js" | relURL }}"></script>
-    {{ end }}
+    {{ block "scripts" . }}{{ end }}
     <script src="{{ "js/site.js" | relURL }}"></script>
   </body>
 </html>

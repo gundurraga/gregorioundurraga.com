@@ -6,7 +6,7 @@
 <dialog id="download-all-dialog" class="download-dialog">
   {{/* A central slice of every painting, side by side: the whole collection at a
        glance. Composed once at build time into one small image; the steps stay
-       lossless PNG so 88 overlays do not degrade it, and only the result is WebP. */}}
+       lossless PNG so the overlays do not degrade it, and only the result is WebP. */}}
   {{ $pages := sort site.RegularPages "Weight" }}
   {{ $sliceWidth := 10 }}
   {{ $height := 240 }}

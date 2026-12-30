@@ -37,24 +37,20 @@
 {{/* Preload the subset the visible chrome actually uses, so the headings do not
      swap fonts a beat after paint. Cyrillic for ru, latin everywhere else. */}}
 {{ $subset := cond (eq .Site.Language.Lang "ru") "cyrillic" "latin" }}
-{{ range slice 300 400 }}
-  <link rel="preload" as="font" type="font/woff2" crossorigin
-        href="{{ printf "fonts/roboto-condensed-%d-%s.woff2" . $subset | relURL }}" />
-{{ end }}
+<link rel="preload" as="font" type="font/woff2" crossorigin
+      href="{{ printf "fonts/roboto-condensed-%s.woff2" $subset | relURL }}" />
 
-{{/* hreflang: every language version of this page, plus x-default. */}}
+{{/* hreflang: every language version of this page; the English one is the default. */}}
 {{ range .AllTranslations }}
   <link rel="alternate" hreflang="{{ .Language.Lang }}" href="{{ .Permalink }}" />
-{{ end }}
-{{ with .Site.Home.AllTranslations }}
-  {{ range . }}{{ if eq .Language.Lang "en" }}<link rel="alternate" hreflang="x-default" href="{{ .Permalink }}" />{{ end }}{{ end }}
+  {{ if eq .Language.Lang "en" }}<link rel="alternate" hreflang="x-default" href="{{ .Permalink }}" />{{ end }}
 {{ end }}
 
 {{/* Open Graph + Twitter */}}
 <meta property="og:type" content="{{ if .IsHome }}website{{ else }}article{{ end }}" />
 <meta property="og:site_name" content="{{ $siteName }}" />
 {{/* Open Graph wants language_TERRITORY (en_US), not a bare language code. */}}
-<meta property="og:locale" content="{{ replace (.Site.Language.Locale | default .Site.Language.Lang) "-" "_" }}" />
+<meta property="og:locale" content="{{ replace .Site.Language.Locale "-" "_" }}" />
 <meta property="og:title" content="{{ $title }}" />
 <meta property="og:description" content="{{ $desc }}" />
 <meta property="og:url" content="{{ .Permalink }}" />

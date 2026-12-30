@@ -1,8 +1,8 @@
 {{ printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>" | safeHTML }}
-{{- /* Hugo's default sitemap plus a Google image extension. This site is 88
-       paintings, so image search is a primary channel, not a footnote: naming
-       each painting's file with its title and CC0 licence gives Google Images
-       everything it needs to index and label the work. */ -}}
+{{- /* Hugo's default sitemap plus Google's image extension. Image search is a
+       primary channel for a gallery: naming each painting's file with its title
+       and CC0 licence gives Google Images everything it needs to index and
+       label the work. */ -}}
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:xhtml="http://www.w3.org/1999/xhtml"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">

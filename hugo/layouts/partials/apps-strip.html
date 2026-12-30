@@ -1,6 +1,5 @@
-{{/* Cross-promo strip: Paintingstack apps. Reuses the painting carousel markup
-     (.carousel/.carousel-track/.carousel-item) so it looks and swipes exactly like the
-     strip above. Links follow the current language (en at root like paintingstack). */}}
+{{/* The Paintingstack apps, in the painting carousel's markup so the strip looks
+     and swipes like the one above. Links follow the current language. */}}
 {{ $l := .Site.Language.Lang }}
 {{ $base := "https://paintingstack.com/" }}
 {{ if ne $l "en" }}{{ $base = printf "https://paintingstack.com/%s/" $l }}{{ end }}

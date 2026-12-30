@@ -1,4 +1,5 @@
-# Source of truth for the gallery. en/es/fr are hand-authored; de/ja/ko/ru/zh-hant reviewed by the i18n gang.
+# Every painting, newest first: the source of its pages and its place in the 3D
+# gallery. Dimensions are height x width.
 paintings:
   - slug: "good-afternoon-madame-giraffe-2026"
     year: 2026

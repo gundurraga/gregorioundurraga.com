@@ -100,7 +100,6 @@ html.gallery-is-3d #gallery-canvas {
 .gallery-list a {
   color: var(--font-thirdColor);
   font-weight: 700;
-  text-decoration: none;
 }
 
 html.gallery-is-3d .gallery-list {

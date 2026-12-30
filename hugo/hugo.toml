@@ -13,10 +13,10 @@ disableKinds = ['taxonomy', 'term', 'rss']
   collectedWorksZip = 'https://github.com/gundurraga/gregorioundurraga.com/releases/latest/download/gregorio-undurraga-collected-works.zip'
 
 [pagination]
-  pagerSize = 200 # 88 paintings on one home page, never paginate the home page
+  pagerSize = 200 # the home page shows every painting, never paginated
 
 # paintings.json: a machine-readable index of every painting (slug, title, year,
-# 900px image URL), read by the Paintingstack social bot.
+# 900px image URL), read by Paintingstack's own tools.
 [outputFormats.paintings]
   mediaType = 'application/json'
   baseName = 'paintings'
@@ -75,7 +75,7 @@ disableKinds = ['taxonomy', 'term', 'rss']
     [languages.zh-hant.params]
       description = '葛雷戈里歐・翁杜拉加的畫作。所有作品皆為公有領域，可自由下載。'
 
-# Mount the existing repo asset folders instead of copying 648MB into static/.
+# Mount the images folder instead of copying it into static/.
 # A content adapter runs once per mount-language binding, so each language needs
 # its own mount, but all 8 point at the SAME content/ dir (one shared
 # _content.gotmpl + _index.md). A single mount tagged to all languages does NOT
@@ -131,7 +131,7 @@ disableKinds = ['taxonomy', 'term', 'rss']
   [[module.mounts]]
     source = 'assets'
     target = 'assets'
-  # External assets from the legacy site root (single source of truth).
+  # The paintings, at every size.
   [[module.mounts]]
     source = '../images'
     target = 'static/images'
@@ -148,20 +148,3 @@ disableKinds = ['taxonomy', 'term', 'rss']
   [[module.mounts]]
     source = '../images/gundurraga/download'
     target = 'assets/originals'
-  [[module.mounts]]
-    source = '../icons'
-    target = 'static/icons'
-  # The logo again as an asset, so pages draw it inline (the loader shows it
-  # before anything else has loaded); the favicons are rendered from it.
-  [[module.mounts]]
-    source = '../icons/logo.svg'
-    target = 'assets/logo.svg'
-  [[module.mounts]]
-    source = '../js/wheelzoom.js'
-    target = 'static/js/wheelzoom.js'
-  [[module.mounts]]
-    source = '../js/progressive-image.min.js'
-    target = 'static/js/progressive-image.min.js'
-  [[module.mounts]]
-    source = '../css/reset.min.css'
-    target = 'static/css/reset.min.css'

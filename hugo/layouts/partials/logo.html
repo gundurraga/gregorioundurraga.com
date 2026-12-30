@@ -1,2 +1,4 @@
-{{/* The site's mark, a suprematist composition after Malevich, drawn inline from icons/logo.svg. */}}
+{{/* The site's mark, a suprematist composition after Malevich, drawn inline so
+     the loader shows it before anything else has loaded. The favicons are rendered
+     from the same file, assets/logo.svg. */}}
 {{ (resources.Get "logo.svg").Content | safeHTML }}

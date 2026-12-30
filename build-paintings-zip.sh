@@ -2,7 +2,8 @@
 # Build a full-resolution zip of every painting and publish it as a GitHub
 # Release asset, at the stable URL the site's "Download all" links to
 # (params.collectedWorksZip in hugo/hugo.toml). Run this whenever the paintings
-# change; the build fails while its painting count differs from the site's. Needs `gh` auth.
+# change; the build fails while its painting count differs from the site's.
+# Needs `gh` auth.
 #
 # The zip is built in a temp dir, never committed (it is far over GitHub's 100MB
 # per-file limit; Release assets allow up to 2GB, which is why we use a Release).
@@ -41,5 +42,6 @@ paintings: $COUNT
 bytes: $(wc -c < "$ZIP" | tr -d ' ')
 EOF_DATA
 echo "    Wrote hugo/data/download.yaml, deploy to update the site."
+echo "    Then rebuild the card on paintingstack.com: python3 painting-mosaic.py in its repo."
 
 echo "==> Done: https://github.com/gundurraga/gregorioundurraga.com/releases/latest/download/$ASSET"

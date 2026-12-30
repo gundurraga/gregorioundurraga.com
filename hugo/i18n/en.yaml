@@ -1,4 +1,4 @@
-# NOTE: pending review by the i18n gang. en is the source of truth.
+# English is the source; the other languages follow it key by key.
 language: "Language"
 publicDomain: "Public domain, free to use and download"
 home: "Home"

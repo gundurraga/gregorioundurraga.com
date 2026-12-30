@@ -1,28 +1,9 @@
-/*  Main */
-#catalogo {
-  display: block;
-  margin: 20px auto;
-  background-color: rgb(229, 193, 193);
-  border-radius: 1px;
-  max-width: max-content;
-}
-
-#catalogo :hover {
-  background-color: rgb(218, 171, 171);
-}
-
-#catalogo span {
-  color: var(--logo-firstColor);
-  display: block;
-  padding: 15px;
-}
-
+/* The home page: the carousel, then every painting on its wall. */
 #gallery {
   display: grid;
   grid-template-columns: 1fr [center-start] max-content [center-end] 1fr;
-  grid-template-rows: repeat(auto-fit, max-content);
-  gap: 0;
 }
+
 .carousel {
   grid-column: center-start / center-end;
   grid-row: 2 / 3;
@@ -39,8 +20,7 @@
   flex-direction: row;
   background-color: var(--postBackground-color);
   overflow-x: auto;
-  -ms-overflow-style: none; /* IE and Edge */
-  scrollbar-width: none; /* Firefox */
+  scrollbar-width: none;
   border-top: 1px solid var(--mobile-postBorder-color);
   border-bottom: 1px solid var(--mobile-postBorder-color);
   justify-content: flex-start;
@@ -51,7 +31,6 @@
 }
 
 .carousel .carousel-item {
-  display: block;
   padding: 20px 8px;
   display: flex;
   margin: auto;
@@ -78,6 +57,7 @@
 .carousel img:hover {
   opacity: 0.85;
 }
+
 .painting-card {
   /* Clears the fixed header when you land here from a #slug link or from the
      carousel. */
@@ -104,17 +84,11 @@
   position: relative;
 }
 
-/* Painting */
+/* The moulding and the shadow it casts. */
 .frame {
   overflow: hidden;
   padding: var(--frame-width);
-  box-shadow: 0px 0px 2px var(--frame-widthIn) var(--frame-firstColor)
-      inset,
-    0px 0px 0px var(--frame-width) var(--frame-secondColor) inset;
-  -moz-box-shadow: 0px 1px 3px 1px var(--frameShadow-color),
-    0px 0px 2px var(--frame-widthIn) var(--frame-firstColor) inset,
-    0px 0px 0px var(--frame-width) var(--frame-secondColor) inset;
-  -webkit-box-shadow: 0px 1px 3px 1px var(--frameShadow-color),
+  box-shadow: 0px 1px 3px 1px var(--frameShadow-color),
     0px 0px 2px var(--frame-widthIn) var(--frame-firstColor) inset,
     0px 0px 0px var(--frame-width) var(--frame-secondColor) inset;
 }
@@ -128,11 +102,10 @@
 
 /* A definite width plus height:auto is what lets the browser reserve the exact
    box before the file arrives, which is what makes the lazy loading invisible.
-   min() reproduces the old max-width/max-height caps, but as a size it can
-   compute immediately rather than a clamp that only bites once the image has
-   loaded and reported its own dimensions. --w and --ar are set on .progressive
-   from the real file, so both the preview and the full image JS swaps in
-   resolve to the same box. */
+   min() caps it to the screen as a size known at once, where max-width and
+   max-height would wait for the image to report its dimensions. --w and --ar
+   are set on .progressive from the real file, so the preview and the full image
+   JS swaps in resolve to the same box. */
 .progressive img {
   position: relative;
   display: block;
@@ -150,7 +123,6 @@
   animation: progressiveReveal 0.2s ease;
   max-height: 100%;
   max-width: 100%;
-  -moz-user-select: none;
   -webkit-user-select: none;
   user-select: none;
   cursor: pointer;
@@ -165,8 +137,7 @@
   }
 }
 
-/* Information */
-
+/* The label beside each painting. */
 .card-info {
   display: flex;
   cursor: default;
@@ -181,7 +152,7 @@
 }
 
 .card-text {
-  display: inline-block; /* Allows element to shrink around the content */
+  display: inline-block;
   margin: auto;
   max-width: 12rem;
 }
@@ -203,48 +174,20 @@
   width: max-content;
 }
 
-.dot-available,
-.dot-sold,
-.dot-unframed {
-  height: 17px;
-  width: 17px;
-  border-radius: 50%;
-  margin-left: 10px;
-}
-
-.dot-available {
-  background-color: rgb(19, 113, 19);
-}
-
-.dot-sold {
-  background-color: rgb(210, 27, 27);
-}
-
-.dot-unframed {
-  background-color: rgb(237, 211, 13);
-}
-
-/* FOOTER */
+/* Footer */
 footer {
   position: relative;
   display: flex;
   flex-direction: row;
-  justify-content: flex-end;
   background-color: var(--header-color);
   height: 56px;
   justify-content: start;
   border-top: 1px solid var(--lineHeadFooter-color);
 }
 
-footer > div {
-  position: absolute;
-  margin: auto;
-}
-
 .back-to-top {
   position: absolute;
   display: inline-block;
-  text-decoration: none;
   font-size: 0.9rem;
   line-height: 2rem;
   text-align: center;
@@ -261,35 +204,11 @@ footer > div {
   background-color: var(--mobile-postBorder-color);
 }
 
-/*links*/
-a:link,
-a:visited,
-a:hover,
-a:active {
-  text-decoration: none;
-}
-
-a:link i,
-a:visited i {
-  text-decoration: none;
-  color: var(--font-thirdColor);
-}
-
-a:hover i,
-a:active i {
-  text-decoration: none;
-  color: rgb(60, 60, 71);
-}
-
-/*Media queries (desktop) */
+/* Desktop */
 @media screen and (min-width: 1000px) {
-  * {
+  :root {
     --frame-widthIn: 7px;
     --frame-width: 10px;
-  }
-
-  .exhibition {
-    margin: 20px 20px 0 20px;
   }
 
   .painting-card {
@@ -299,15 +218,9 @@ a:active i {
 
   .carousel img {
     max-height: 20vh;
-    opacity: 1;
-  }
-
-  .carousel img:hover {
-    opacity: 0.85;
   }
 
   #gallery {
-    grid-template-columns: 1fr [center-start] max-content [center-end] 1fr;
     padding-top: calc(2 * var(--frame-width));
   }
 
@@ -334,7 +247,7 @@ a:active i {
   }
 }
 
-/*Scrollbar*/
+/* Scrollbar */
 ::-webkit-scrollbar {
   width: 10px;
 }
@@ -352,10 +265,6 @@ a:active i {
 }
 
 @media screen and (min-width: 1190px) {
-  .carousel {
-    margin: 0px;
-  }
-
   .carousel-track {
     width: calc(85vw + 62px);
   }

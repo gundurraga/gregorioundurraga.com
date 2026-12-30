@@ -1,4 +1,3 @@
-/* HEADER */
 nav {
   position: fixed;
   top: 0;
@@ -17,16 +16,13 @@ nav {
   justify-content: start;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  -moz-backdrop-filter: blur(12px);
-  -o-backdrop-filter: blur(12px);
-  -ms-backdrop-filter: blur(12px);
 }
 
 nav.scrollUp {
   transform: translateY(-100px);
 }
 
-/* HEADER Logo */
+/* Logo */
 .header-logo {
   position: absolute;
   display: flex;
@@ -38,9 +34,7 @@ nav.scrollUp {
 }
 
 .logo {
-  border: solid;
-  border-width: 1px;
-  border-color: var(--logoBorder-color);
+  border: 1px solid var(--logoBorder-color);
   position: relative;
   height: 28px;
   width: 28px;
@@ -66,8 +60,7 @@ nav.scrollUp {
   font-weight: 400;
 }
 
-/* HEADER Menu */
-
+/* Menu */
 .nav-toggle {
   display: block;
   cursor: pointer;
@@ -94,7 +87,6 @@ nav.scrollUp {
 }
 
 .in-view .bar1 {
-  /* -webkit-transform: rotate(-45deg) translate(-9px, 6px); */
   transform: translate(0, 10px) rotate(-45deg);
   background: var(--menuCross-color);
 }
@@ -104,7 +96,6 @@ nav.scrollUp {
 }
 
 .in-view .bar3 {
-  /* -webkit-transform: rotate(45deg) translate(-8px, -8px); */
   transform: translate(0, -10px) rotate(45deg);
   background: var(--menuCross-color);
 }
@@ -120,8 +111,7 @@ nav.scrollUp {
   width: 200px;
   background: var(--menuBackground-color);
   list-style-type: none;
-  -webkit-font-smoothing: antialiased;
-  /* to stop flickering of text in safari */
+  -webkit-font-smoothing: antialiased; /* stops the text flickering in Safari */
   transition: visibility 0s, opacity 0.1s cubic-bezier(0.77, 0.2, 0.05, 1);
   z-index: 3;
   border-left: 1px solid var(--mobile-postBorder-color);
@@ -155,14 +145,6 @@ nav.scrollUp {
   font-size: 1.1rem;
 }
 
-#menu .languages li {
-  justify-content: flex-start;
-}
-
-#menu .languages h4 {
-  padding: 5px 10px;
-}
-
 #menu.in-view {
   visibility: visible;
   opacity: 1;
@@ -177,6 +159,7 @@ nav.scrollUp {
   cursor: pointer;
   padding: 0 5px;
 }
+
 .menu-link:hover {
   background-color: rgb(209, 209, 209, 0.95);
 }

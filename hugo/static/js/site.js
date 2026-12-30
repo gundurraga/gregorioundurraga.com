@@ -29,10 +29,10 @@ if (holdsReveal) document.addEventListener("page-ready", revealAfterFloor, { onc
 else window.addEventListener("load", revealAfterFloor);
 setTimeout(revealBody, holdsReveal ? MAX_HELD_LOADER_MS : MAX_LOADER_MS);
 
-// ---- Deep-link back into the gallery (#<slug>), so leaving a
-// painting page returns you to that painting instead of the top. Images stream
-// in and shift the page under us, so re-anchor for a moment after load, and let
-// go the instant the visitor takes over.
+// ---- Deep-link back into the gallery (#<slug>), so leaving a painting page
+// returns you to that painting instead of the top. Images stream in and shift
+// the page under us, so re-anchor for a moment after load, and let go the
+// instant the visitor takes over.
 // While this is true the page is being positioned by us, not by the visitor, so
 // the header must not read those jumps as scrolling and slide itself away.
 let anchoring = false;
@@ -73,12 +73,12 @@ function closeMenu() {
 document.addEventListener("DOMContentLoaded", () => {
   // ---- Zoom on the detail image.
   const zoomImage = document.querySelector("img.zoom");
-  if (zoomImage && typeof wheelzoom === "function") wheelzoom(zoomImage);
+  if (zoomImage) wheelzoom(zoomImage);
 
   // ---- Download tracking.
   const paintingDownload = document.querySelector(".painting-download");
   if (paintingDownload) paintingDownload.addEventListener("click", () => {
-    if (typeof umami !== "undefined") umami.track("painting_download", { painting: paintingDownload.dataset.painting });
+    window.umami?.track("painting_download", { painting: paintingDownload.dataset.painting });
   });
 
   // ---- "Download all" asks first: it is one large zip.
@@ -94,17 +94,17 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   downloadDialog.querySelector(".download-dialog-confirm").addEventListener("click", () => {
     downloadDialog.close();
-    if (typeof umami !== "undefined") umami.track("download_all");
+    window.umami?.track("download_all");
   });
 
   // ---- Header hides while scrolling down; the menu closes on scroll or a click outside it.
   const header = document.querySelector("#header");
-  // Start from wherever the page actually is: landing on a #slug anchor
-  // means we open partway down, and comparing that against 0 would read as a
-  // scroll and hide the header the moment you arrive.
-  let lastScrollY = window.pageYOffset;
+  // Start from wherever the page actually is: landing on a #slug anchor means we
+  // open partway down, and comparing that against 0 would read as a scroll and
+  // hide the header the moment you arrive.
+  let lastScrollY = window.scrollY;
   window.addEventListener("scroll", () => {
-    const scrollY = window.pageYOffset;
+    const { scrollY } = window;
     if (anchoring) { lastScrollY = scrollY; return; }
     if (lastScrollY < scrollY && scrollY > 112) {
       header.classList.add("scrollUp");
@@ -134,5 +134,5 @@ function scrollSmoothTo(elementId) {
   if (element) element.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 function trackCarouselClick(slug) {
-  if (typeof umami !== "undefined") umami.track("carousel_click", { painting: slug });
+  window.umami?.track("carousel_click", { painting: slug });
 }

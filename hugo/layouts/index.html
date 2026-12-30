@@ -1,11 +1,11 @@
 {{ define "main" }}
 {{ $pages := sort .Site.RegularPages "Weight" }}
-{{/* Split the collection into quarters and drop the apps strip at the 3 seams
-     (after 1/4, 2/4, 3/4). Scales automatically as paintings are added. */}}
+{{/* The apps strip appears after each of the first three quarters. */}}
 {{ $quarter := int (div (len $pages) 4) }}
+{{ $seams := slice $quarter (mul $quarter 2) (mul $quarter 3) }}
 {{/* Every <img> carries its real width/height so the browser reserves the exact
      box before the file arrives. That kills layout shift AND is what makes the
-     lazy loading below safe: progressive-image.js decides what to swap from
+     lazy loading below safe: progressive-image.min.js decides what to swap from
      getBoundingClientRect(), which is only meaningful if the boxes have size. */}}
 <div id="gallery">
   <div class="carousel">
@@ -14,7 +14,7 @@
       {{ $master := resources.Get (printf "paintings/%s.jpg" .Params.slug) }}
       {{/* The strip renders ~200px tall, so build the thumbnail for that:
            360px of height covers retina, and WebP at q75 is indistinguishable
-           at this size. Over 88 thumbnails that is the difference between a
+           at this size. Over the whole strip that is the difference between a
            7MB home page and a 1MB one. */}}
       {{ $thumb := $master.Resize "x360 webp q75" }}
       <div class="carousel-item">
@@ -60,8 +60,11 @@
       </div>
     </div>
   </article>
-  {{ $n := add $i 1 }}
-  {{ if and (gt $quarter 0) (or (eq $n $quarter) (eq $n (mul $quarter 2)) (eq $n (mul $quarter 3))) }}{{ partial "apps-strip.html" . }}{{ end }}
+  {{ if in $seams (add $i 1) }}{{ partial "apps-strip.html" . }}{{ end }}
   {{ end }}
 </div>
+{{ end }}
+
+{{ define "scripts" }}
+<script src="{{ "js/progressive-image.min.js" | relURL }}"></script>
 {{ end }}

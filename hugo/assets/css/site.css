@@ -1,13 +1,6 @@
-/* Additions layered on top of the legacy styles.css. Keeps the original look;
-   adds the painting detail page, card-as-link resets, and the apps promo strip. */
+/* The painting page, the "Download all" dialog, the 404 page and the apps strip. */
 
-/* Card title links inherit the original typography, no browser link chrome. */
-.card-text h4 a,
-.card-text h4 a:visited {
-  color: inherit;
-  text-decoration: none;
-}
-.frame a { display: block; }
+.card-text h4 a { color: inherit; }
 
 /* ---- Painting detail page ----
    The whole painting always fits within the screen (contained, never larger
@@ -46,7 +39,6 @@
   color: var(--font-thirdColor);
   margin-bottom: 10px;
 }
-.painting-title .uppercase { text-transform: uppercase; }
 .painting-meta {
   color: var(--font-secondColor);
   line-height: 1.6;
@@ -79,14 +71,14 @@
   border: 1px solid var(--desktop-postBorder-color);
   border-radius: 6px;
   color: var(--font-thirdColor);
-  text-decoration: none;
   font-weight: 700;
   transition: opacity 0.15s ease;
 }
 .painting-action .icon { font-size: 1.2rem; }
 .painting-action:hover { opacity: 0.7; }
 
-/* "Download all" confirmation: a glimpse of the collection, then one clear action. */
+/* ---- "Download all" confirmation ----
+   A glimpse of the collection, then one clear action. */
 .download-dialog {
   width: min(400px, calc(100vw - 32px));
   padding: 0;
@@ -127,7 +119,6 @@
   background: var(--logo-firstColor);
   color: white;
   font-weight: 700;
-  text-decoration: none;
   transition: filter 0.15s ease;
 }
 .download-dialog-confirm:hover { filter: brightness(1.2); }
@@ -135,13 +126,8 @@
 @media (prefers-reduced-motion: reduce) {
   .download-dialog[open] { animation: none; }
 }
-.notfound-back a {
-  color: var(--menuCross-color);
-  text-decoration: none;
-  font-weight: 700;
-}
 
-/* 404 page */
+/* ---- 404 page ---- */
 .notfound {
   min-height: calc(100svh - 120px);
   display: flex;
@@ -163,6 +149,7 @@
 }
 .notfound-code { font-size: clamp(2.4rem, 9vw, 4.5rem); font-weight: 700; line-height: 1; }
 .notfound-back { margin-top: 8px; }
+.notfound-back a { color: var(--menuCross-color); font-weight: 700; }
 
 /* Landscape / wide screens: the painting fills the height, text sits beside it.
    Still fully contained, so the whole work is visible without scrolling. */
@@ -195,10 +182,9 @@
   .painting-actions { justify-content: flex-start; }
 }
 
-/* ---- Paintingstack apps cross-promo strip ----
-   Reuses the painting carousel (.carousel/.carousel-track/.carousel-item) so the band,
-   the two hairline bars, the 16vh height and the horizontal swipe are identical
-   to the strip above. Only the icon gets the PuiAppIcon look. */
+/* ---- Paintingstack apps strip ----
+   Reuses the painting carousel, so the band, its hairlines and the swipe are
+   identical to the strip above. Only the icons have a look of their own. */
 .apps-carousel { grid-row: auto; } /* not the fixed row 2/3 the top carousel uses */
 .apps-carousel .carousel-track { justify-content: safe center; } /* centered when they fit, swipeable when they don't */
 .apps-strip-icon {
@@ -231,7 +217,6 @@
   align-items: center;
   gap: 4px;
   padding-left: 22px;
-  text-decoration: none;
   color: var(--font-firstColor);
   font-weight: 700;
   font-size: 0.95rem;

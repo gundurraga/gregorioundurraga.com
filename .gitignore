@@ -1,8 +1,6 @@
-# Secrets: the repo is public, so a committed key is published at once
+# This repo is public: a committed secret is published at once.
 .env
 .env.*
-!.env.example
-*.bak
 *.pem
 *.key
 *.p8
@@ -10,30 +8,10 @@
 *service-account*.json
 *service_account*.json
 
-# Ignore MacOS system files
 .DS_Store
 
-# Ignore node modules
-node_modules/
-
-# Ignore package lock files
-package-lock.json
-
-# Ignore package.json
-package.json
-
-images/users/gundurraga/compress/
-
-js/utils
-
-allPaintings.html
-
-project-root/
-# Secrets
-.env
-.env.*
-
-# Local scratch: screenshots, browser profiles, dev server logs
+# Local scratch: screenshots, browser profiles, dev server logs.
 .shots/
-*.log
 .tmp/
+*.log
+*.bak

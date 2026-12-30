@@ -10,15 +10,15 @@
   "nationality" "Chilean"
   "description" (i18n "pdDeclaration")
   "sameAs" (slice "https://instagram.com/gregorioundurraga/" "https://x.com/gundurragad" "https://www.wikiart.org/en/gregorio-undurraga") }}
-{{/* The home page IS the collection, so say so: an ImageGallery of 88 artworks
-     by a named creator is far more legible to search than a lone Person node. */}}
+{{/* The home page IS the collection, so say so: an ImageGallery by a named
+     creator is far more legible to search than a lone Person node. */}}
 {{ $gallery := dict
   "@type" "ImageGallery"
   "@id" .Permalink
   "url" .Permalink
-  "name" (printf "%s | Paintings" "Gregorio Undurraga")
+  "name" "Gregorio Undurraga | Paintings"
   "description" (i18n "galleryBlurb")
-  "inLanguage" (.Site.Language.Locale | default .Site.Language.Lang)
+  "inLanguage" .Site.Language.Locale
   "creator" (dict "@id" (printf "%s#gregorio-undurraga" .Site.BaseURL))
   "license" "https://creativecommons.org/publicdomain/zero/1.0/"
   "isAccessibleForFree" true
@@ -52,7 +52,7 @@
   "license" "https://creativecommons.org/publicdomain/zero/1.0/"
   "acquireLicensePage" .Permalink
   "isAccessibleForFree" true
-  "inLanguage" (.Site.Language.Locale | default .Site.Language.Lang) }}
+  "inLanguage" .Site.Language.Locale }}
 <script type="application/ld+json">
 {{ dict "@context" "https://schema.org" "@graph" (slice $artwork $crumbs)
   | jsonify (dict "indent" "  ") | safeJS }}

@@ -18,21 +18,22 @@ A static site built with [Hugo](https://gohugo.io), available in eight languages
 
 - Source of truth: every painting is one entry in `hugo/data/paintings.yaml`, and a content adapter turns it into a page in each language.
 - No build service: the site is built locally and the output committed to `docs/`, which GitHub Pages serves. Run `./deploy.sh` to rebuild and publish.
-- Self-contained: fonts, icons and the 3D engine ([three.js](https://threejs.org), MIT) are self-hosted, with no external CDNs.
+- Self-contained: fonts, icons and the 3D engine ([three.js](https://threejs.org)) are self-hosted, with no external CDNs.
 - The gallery's building, hanging and frames are computed from the painting data at load time, so a new painting finds its wall on its own. The build fails on data the gallery cannot show truthfully, such as dimensions that disagree with the image.
 - `./deploy.sh` runs the gallery tests (`node --test "hugo/assets/gallery/plan/*.test.js"`) against the fresh build before publishing.
 
 ## Repository layout
 
-- `hugo/`: the Hugo project (data, layouts, content adapter, i18n, assets)
+- `hugo/`: the Hugo project (data, layouts, content adapter, translations, styles, fonts and icons)
 - `hugo/assets/gallery/`: the 3D gallery (floor plan and hanging logic, scene, controls)
 - `images/gundurraga/`: the paintings at every resolution, plus the full-resolution originals
 - `docs/`: the built site GitHub Pages serves (generated, not edited by hand)
 - `deploy.sh`: build and publish
 - `build-paintings-zip.sh`: package the full-resolution collection as a Release asset, and record its painting count and size for the "Download all" dialog. Run it whenever the paintings change; the build fails while the zip holds a different number of paintings than the site.
-
-When the paintings change, also rebuild the card on the paintingstack.com home page, one image with every painting: `python3 painting-mosaic.py` in the paintingstack repo next to this one.
+- `strip-location.sh`: remove GPS coordinates from every image before it is published. The other two scripts run it.
 
 ## License
 
 The paintings are public domain (CC0). The site's code is released under the MIT License (see `LICENSE`).
+
+It includes work by others under their own licenses: [three.js](https://threejs.org), [wheelzoom](https://github.com/jackmoore/wheelzoom), [progressive-image.js](https://github.com/craigbuckler/progressive-image.js) and [Ionicons](https://ionic.io/ionicons) (MIT), and the [Roboto Condensed](https://fonts.google.com/specimen/Roboto+Condensed) typeface (SIL Open Font License 1.1).
