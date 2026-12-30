@@ -66,7 +66,7 @@ function start() {
   const requestRender = () => { needsRender = true; };
 
   const hint = createHint(canvas, isTouch);
-  const { pick, isInSight } = createSight({ canvas, camera, building, paintingMeshes: paintings.meshes });
+  const { pick, isInSight } = createSight({ canvas, camera, building, artworks });
 
   // Zoom narrows the lens; the texture tiers see the narrower lens as a closer
   // painting and sharpen it.
