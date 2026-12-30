@@ -27,7 +27,7 @@
         {{ range where hugo.Data.paintings.paintings "country" .id }}
           <li>
             <a href="{{ printf "%s/" .slug | relLangURL }}"><span class="uppercase">{{ index .title $lang }}</span>, {{ .year }}</a><br />
-            {{ index .media $lang }}, {{ .dimensions }}, {{ index .location $lang }}
+            {{ index .media $lang }}, {{ partial "dimensions.html" .dimensions }}, {{ index .location $lang }}
           </li>
         {{ end }}
       </ul>

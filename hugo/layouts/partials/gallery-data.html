@@ -26,7 +26,7 @@
     "panels" (.panels | default 1)
     "title" (index .title $lang)
     "media" (index .media $lang)
-    "dimensions" .dimensions
+    "dimensions" (partial "dimensions.html" .dimensions)
     "location" (index .location $lang)
     "textures" (dict
       "small" ($master.Fit "256x256 webp q80").RelPermalink

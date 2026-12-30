@@ -15,7 +15,7 @@
     "params" (dict
       "slug" $p.slug
       "year" $p.year
-      "dimensions" $p.dimensions
+      "dimensions" (partial "dimensions.html" $p.dimensions)
       "media" (index $p.media $lang)
       "location" (index $p.location $lang)
       "titleEn" (index $p.title "en")

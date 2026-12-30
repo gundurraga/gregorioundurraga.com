@@ -1,0 +1,9 @@
+{{/*
+  A painting's size as this page's language writes it, from the "38.5 x 28 cm"
+  that paintings.yaml keeps for every language: "38,5 × 28 см", "38.5×28cm".
+*/}}
+{{ $sides := slice }}
+{{ range findRE `[\d.]+` . }}
+  {{ $sides = $sides | append (replace . "." (i18n "decimalMark")) }}
+{{ end }}
+{{ return printf (i18n "dimensions") (index $sides 0) (index $sides 1) }}
