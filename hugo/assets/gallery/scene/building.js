@@ -3,7 +3,7 @@
 // lobby's glass sides onto its gardens. One merged mesh per material per room.
 
 import { Group, Mesh } from "../vendor/three/three.module.js";
-import { createSurfaces, addQuad, addFace, breaks, linearAlbedo, toGeometry } from "./surfaces.js";
+import { createSurfaces, addQuad, addFace, breaks, linearAlbedo, luminance, toGeometry } from "./surfaces.js";
 import { wallLight, floorLight, ceilingLight, smoothstep, FACE_LIGHT } from "../plan/light.js";
 import { glazingOpening, addGlazingJoints, buildGardens, GLASS_INSET, SLOT_WIDTH, SLOT } from "./gardens.js";
 import { createSky } from "./sky.js";
@@ -21,15 +21,10 @@ const SKIRTING_HEIGHT = 0.08;
 const SKIRTING_DEPTH = 0.012;
 const SKIRTING_TONE = 1.18; // a touch lighter than the oak floor, so it never shouts
 const SKIRTING_TOP_LIGHT = 1.06; // its top edge catches the light from above
-const PALE_WALL = 0.5; // linear luminance
+const PALE_WALL = 0.5; // relative luminance
 // The reveal's skirting is lit as if under a ceiling well above the door, so
 // the darkening wallLight gives the top of a wall never reaches it.
 const REVEAL_CEILING = DOOR_HEIGHT + 1;
-
-function heightBreaks(ceiling, openings) {
-  const extra = [0.06, 0.22, 0.5, 1, 1.6, 2.2, ceiling - 0.35, ceiling - 0.1, ...openings.map((opening) => opening.height)];
-  return breaks(ceiling, 1, extra);
-}
 
 // How a skirting's face ends at a joint, in skirting depths from the corner:
 // short of an inner corner, past an outer one, flush where it stops square.
@@ -42,7 +37,7 @@ const MITRE = { inner: 1, outer: -1, square: 0 };
 // and where nothing continues it, it stops square with an end face.
 // skirting: { surfaces, albedo }: the mesh it joins and its colour.
 // ends: how the wall's own two ends meet the next wall.
-function addSkirting({ surfaces, albedo: tone }, { origin, uAxis, length, ceiling, openings, ends = ["inner", "inner"] }) {
+function addSkirting({ surfaces, albedo: tone }, { origin, uAxis, length, ceiling, openings, ends }) {
   const into = [-uAxis[2], 0, uAxis[0]]; // towards the room
   const back = into.map((value) => -value);
   const at = (u, offset, height = 0) => origin.map((value, index) => value + uAxis[index] * u + into[index] * offset + UP[index] * height);
@@ -102,14 +97,17 @@ const headEdgeLight = (ceiling) => (wallLight(DOOR_HEIGHT, ceiling, Infinity) + 
 const PARTITION_TOP_LIGHT = 0.95;
 const topEdgeLight = (height) => (wallLight(height, height, Infinity) + PARTITION_TOP_LIGHT) / 2;
 
+// Heights where wallLight changes fast or bends.
+const WALL_BREAKS = [0.06, 0.22, 0.5, 1, 1.6, 2.2];
+
 // openings: [{ from, to, height }] along the wall, in order: doorways, glazing.
-// ends: how its two ends meet the next wall; an "outer" end is rounded, and
-// only an inner one darkens as a corner does. freeTop: it stops short of the
-// ceiling (a partition), so its top is rounded too.
-function addWall(surfaces, { origin, uAxis, length, ceiling, albedo, skirting, openings = [], ends, freeTop = false }) {
-  if (skirting) addSkirting(skirting, { origin, uAxis, length, ceiling, openings, ends });
-  const outerEnds = [0, length].filter((_, index) => ends?.[index] === "outer");
-  const innerEnds = [0, length].filter((_, index) => ends?.[index] !== "outer");
+// isFreeStanding: a partition's face. Its ends are outer corners and its top
+// stops short of the ceiling, so all three edges are rounded; a room's wall ends
+// in inner corners, which darken instead.
+function addWall(surfaces, { origin, uAxis, length, ceiling, albedo, skirting, openings = [], isFreeStanding = false }) {
+  const corner = isFreeStanding ? "outer" : "inner";
+  if (skirting) addSkirting(skirting, { origin, uAxis, length, ceiling, openings, ends: [corner, corner] });
+  const [outerEnds, innerEnds] = isFreeStanding ? [[0, length], []] : [[], [0, length]];
   // The nearest outer edge and the light it shares: the wall's outer ends, an
   // opening's sides and head, a free top.
   const edgeAt = (u, v) => [
@@ -122,13 +120,14 @@ function addWall(surfaces, { origin, uAxis, length, ceiling, albedo, skirting, o
         [isAbove && opening.height < ceiling ? Math.abs(v - opening.height) : Infinity, headEdgeLight(ceiling)],
       ];
     }),
-    [freeTop ? ceiling - v : Infinity, topEdgeLight(ceiling)],
+    [isFreeStanding ? ceiling - v : Infinity, topEdgeLight(ceiling)],
   ].reduce((nearest, edge) => (edge[0] < nearest[0] ? edge : nearest), [Infinity, 0]);
   addQuad(surfaces, {
     origin, uAxis, vAxis: UP, albedo,
     uBreaks: breaks(length, 0.5, [0.15, 0.35, length - 0.15, length - 0.35, ...roundBreaks(outerEnds),
       ...openings.flatMap(({ from, to }) => roundBreaks([from, to]))]),
-    vBreaks: breaks(ceiling, 1, [...heightBreaks(ceiling, openings), ...roundBreaks(openings.map((opening) => opening.height)), ...(freeTop ? [ceiling - ROUND] : [])]),
+    vBreaks: breaks(ceiling, 1, [...WALL_BREAKS, ceiling - 0.35, ceiling - 0.1,
+      ...roundBreaks(openings.map((opening) => opening.height)), ...(isFreeStanding ? [ceiling - ROUND] : [])]),
     skip: (u, v) => openings.some((opening) => u > opening.from && u < opening.to && v < opening.height),
     light: (u, v) => {
       const [distance, edgeLight] = edgeAt(u, v);
@@ -157,7 +156,7 @@ function addPartitions(surfaces, room, albedo, skirting) {
     const west = partition.x - WALL_THICKNESS / 2;
     const east = partition.x + WALL_THICKNESS / 2;
     const length = partition.nearZ - partition.farZ;
-    const common = { ceiling: partition.height, albedo, skirting, ends: ["outer", "outer"], freeTop: true };
+    const common = { ceiling: partition.height, albedo, skirting, isFreeStanding: true };
     addWall(surfaces, { ...common, origin: [west, 0, partition.farZ], uAxis: [0, 0, 1], length });
     addWall(surfaces, { ...common, origin: [east, 0, partition.nearZ], uAxis: [0, 0, -1], length });
     addWall(surfaces, { ...common, origin: [west, 0, partition.nearZ], uAxis: [1, 0, 0], length: WALL_THICKNESS });
@@ -300,7 +299,7 @@ function addReveal({ walls, floor, room, wallAlbedo, floorAlbedo, skirting, from
     uBreaks: breaks(DOOR_WIDTH, 1, [ROUND, DOOR_WIDTH - ROUND]), vBreaks: acrossWall, albedo: wallAlbedo,
     light: (u, v) => rounded(SOFFIT_LIGHT, headEdgeLight(room.ceiling), Math.min(toFaces(v), u, DOOR_WIDTH - u)),
   });
-  const threshold = { origin: [DOOR_WIDTH / 2, 0, outer], uAxis: [0, 0, -1], vAxis: [-1, 0, 0], vBreaks: [0, DOOR_WIDTH] };
+  const threshold = { origin: [DOOR_WIDTH / 2, 0, outer], uAxis: [0, 0, -1], vAxis: [-1, 0, 0] };
   const shade = floorShade(room);
   addQuad(floor, {
     ...threshold, vBreaks: breaks(DOOR_WIDTH, 0.5, NEAR_EDGE.flatMap((step) => [step, DOOR_WIDTH - step])),
@@ -313,7 +312,7 @@ function addReveal({ walls, floor, room, wallAlbedo, floorAlbedo, skirting, from
   const stripLight = wallLight(SKIRTING_HEIGHT / 2, REVEAL_CEILING, WALL_THICKNESS / 2);
   addQuad(floor, {
     ...threshold, origin: [DOOR_WIDTH / 2, STRIP_HEIGHT, outer], swapUv: true,
-    uBreaks: [0, STRIP_WIDTH], albedo: strip, light: () => stripLight,
+    uBreaks: [0, STRIP_WIDTH], vBreaks: [0, DOOR_WIDTH], albedo: strip, light: () => stripLight,
   });
   const edge = { vAxis: UP, uBreaks: [0, DOOR_WIDTH], vBreaks: [0, STRIP_HEIGHT], albedo: strip, light: () => stripLight * FACE_LIGHT.side };
   addQuad(floor, { ...edge, origin: [-DOOR_WIDTH / 2, 0, outer], uAxis: [1, 0, 0] });
@@ -367,8 +366,6 @@ function addGlazingReveal({ walls, floor, room, wallAlbedo, floorAlbedo }) {
   }
 }
 
-const luminance = ([red, green, blue]) => 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-
 // Oak against pale walls. A dark room is one monochrome volume instead: its
 // skirting is the wall's own colour, read only by its lit top edge, as if the
 // wall folded at the floor. The lobby has none: its walls meet the concrete
@@ -396,7 +393,7 @@ export function buildBuilding(plan, materials, anisotropy) {
     addCeiling(walls, room);
     addFloor(floor, room, floorAlbedo);
     if (room.doors.near) {
-      const fromLobby = Boolean(plan.rooms[index - 1]?.isLobby);
+      const fromLobby = plan.rooms[index - 1].isLobby;
       addReveal({ walls, floor, room, wallAlbedo, floorAlbedo, skirting, fromLobby });
     }
     if (room.isLobby) {

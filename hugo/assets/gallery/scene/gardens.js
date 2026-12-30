@@ -8,7 +8,7 @@
 
 import { Mesh } from "../vendor/three/three.module.js";
 import { createSurfaces, addQuad, addBox, breaks, pushVertex, linearAlbedo, toGeometry } from "./surfaces.js";
-import { random } from "./materials.js";
+import { random } from "./drawing.js";
 import { createGardenMaterials, PANEL_WIDTH, PANEL_HEIGHT } from "./garden-textures.js";
 import { planGrove, addGrove } from "./bamboo.js";
 import { createGlassMirror } from "./glass.js";
@@ -30,7 +30,7 @@ export const SLOT = "#1F3B39"; // dark, with the green of a glass edge
 const STONE = ["#6E6B63", "#7D7A70", "#5E5C56", "#78796A"]; // grey granite, a little lichen
 const STONE_SINK = 0.03; // stones are bedded in the ground, never set on it: by this much at least
 const MOSS_RELIEF = 0.035; // the tallest moss cushion, in metres
-const MOSS_SWELL = 0.22; // the highest knoll of the moss garden
+const MOSS_SWELL = 0.22; // the highest knoll, in metres
 const MOSS_GRID = 0.08;
 const WOODS_DISTANCE = 12; // beyond the garden wall
 const WOODS_TILE = [28, 9]; // metres covered by one repeat of the woods texture
@@ -88,40 +88,39 @@ function slopeLight(heightAt, u, fromGlass) {
 // the garden from the lobby's near end, fromGlass out from the wall's outer
 // face, where the glass stands, at height y.
 // groundAt(u, fromGlass): the height of the rolling ground there.
-function gardenFrame(room, side, swellHeight) {
+function gardenFrame(room, side) {
   const wallX = side * (room.width / 2 + WALL_THICKNESS);
   return {
     side,
     length: room.length,
     point: (u, fromGlass, y) => [wallX + side * fromGlass, y, room.nearZ - u],
-    groundAt: (u, fromGlass) => GARDEN_LEVEL + swell(u, fromGlass, room.length) * swellHeight,
+    groundAt: (u, fromGlass) => GARDEN_LEVEL + swell(u, fromGlass, room.length) * MOSS_SWELL,
     along: [0, 0, -1],
     outward: [side, 0, 0],
   };
 }
 
 // The glass as Ando and Herzog & de Meuron set it: no frame. Large panes run
-// into slots in the floor, the ceiling and the jambs, so wall meets glass with only a
-// shadow line, dark with the green of the glass's own edge, and stand edge to
-// edge with a slim grey silicone joint, so the garden reads whole rather than
-// through bars. The glass stands at the wall's outer face, at the end of the
-// reveal through it; the slots are drawn into the reveal (see building.js).
-// The glass has its real thickness: at each joint the silicone shows grey
-// face on, and the panes' edges green either side of it, a band that widens
-// the more obliquely it is seen. The joints go in the walls' own mesh.
+// into slots in the floor, the ceiling and the jambs, so wall meets glass with
+// only a shadow line, dark with the green of the glass's own edge, and stand
+// edge to edge with a slim grey silicone joint, so the garden reads whole
+// rather than through bars. The glass stands at the wall's outer face, at the
+// end of the reveal through it; the slots are drawn into the reveal (see
+// building.js). The glass has its real thickness: at each joint the silicone
+// shows grey face on, and the panes' edges green either side of it, a band that
+// widens the more obliquely it is seen. The joints go in the walls' own mesh.
 export function addGlazingJoints(walls, room) {
   const { from, to } = glazingOpening(room);
   const span = to - from;
-  const panes = Math.max(1, Math.round(span / PANE_WIDTH));
+  const panes = Math.round(span / PANE_WIDTH);
   const [silicone, edge] = [JOINT, GLASS_EDGE].map(linearAlbedo);
   for (const side of [-1, 1]) {
     const wallX = side * (room.width / 2 + WALL_THICKNESS);
-    const basis = (z) => ({ origin: [wallX, 0, z], right: [0, 0, side], up: UP, out: [-side, 0, 0] });
     // Measured into the room from the wall's outer face; the glass stands GLASS_INSET inside it.
     const [outside, inside] = [GLASS_INSET - GLASS_THICKNESS / 2, GLASS_INSET + GLASS_THICKNESS / 2];
     for (let pane = 1; pane < panes; pane += 1) {
       const joint = {
-        ...basis(room.nearZ - from - (pane * span) / panes),
+        origin: [wallX, 0, room.nearZ - from - (pane * span) / panes], right: [0, 0, side], up: UP, out: [-side, 0, 0],
         min: [-JOINT_WIDTH / 2, 0, outside], max: [JOINT_WIDTH / 2, room.ceiling, inside],
       };
       addBox(walls, { ...joint, albedo: silicone, faces: ["front"] });
@@ -176,10 +175,11 @@ function addStone(surfaces, [x, y, z], { radius, height, sink = STONE_SINK }, pr
   }
 }
 
-// Cushion moss over the rolling ground: a fine grid lifted into soft mounds by a few crossing waves,
-// lower towards the walls and around the stones, brighter on the crowns and
-// darker in the hollows between them, and in the shade of the bamboo.
-// stones: [{ u, fromGlass, radius }]; culms: [{ u, fromGlass }].
+// Cushion moss over the rolling ground: a fine grid lifted into soft mounds by
+// a few crossing waves, lower towards the walls and around the stones, brighter
+// on the crowns and darker in the hollows between them, and in the shade of the
+// bamboo. stones: [{ u, fromGlass, radius }]; culms: [{ u, fromGlass }].
+// Returns the moss's height at a point, for what lies on it.
 const CANOPY_SHADE = 0.2;
 const CANOPY_RADIUS = 1.4; // how far a culm's leaves spread their shade
 
@@ -354,8 +354,7 @@ export function buildGardens(room, anisotropy) {
   const next = random(71);
   const materials = createGardenMaterials(anisotropy);
   const surfaces = Object.fromEntries(Object.keys(materials).map((name) => [name, createSurfaces()]));
-  const gardens = [gardenFrame(room, -1, MOSS_SWELL), gardenFrame(room, 1, MOSS_SWELL)];
-  const groundPoint = (frame, { u, fromGlass }) => frame.point(u, fromGlass, frame.groundAt(u, fromGlass));
+  const gardens = [gardenFrame(room, -1), gardenFrame(room, 1)];
   const [stonesGarden, pathGarden] = gardens;
   const bounds = { depth: GARDEN_DEPTH, wallHeight: GARDEN_WALL_HEIGHT };
   for (const [frame, stones, plan] of [
@@ -364,7 +363,10 @@ export function buildGardens(room, anisotropy) {
   ]) {
     const culms = planGrove({ ...plan, stones, next });
     const ground = addMossGround(surfaces.moss, frame, stones, culms);
-    for (const stone of stones) addStone(surfaces.stone, groundPoint(frame, stone), stone, stone.height < stone.radius * 0.5 ? STEPPING : BOULDER, next);
+    for (const stone of stones) {
+      const foot = frame.point(stone.u, stone.fromGlass, frame.groundAt(stone.u, stone.fromGlass));
+      addStone(surfaces.stone, foot, stone, stone.height < stone.radius * 0.5 ? STEPPING : BOULDER, next);
+    }
     addGrove(surfaces.solid, frame, culms, bounds, next);
     addFallenLeaves(surfaces.solid, frame, ground, { count: culms.length * 90, culms, stones, next });
   }
@@ -375,7 +377,6 @@ export function buildGardens(room, anisotropy) {
   }
   const meshes = Object.entries(surfaces).map(([name, collected]) => {
     const mesh = new Mesh(toGeometry(collected), materials[name]);
-    mesh.name = name;
     // The glass stops every tap aimed outside, so nothing behind it needs testing.
     if (name !== "glass") mesh.raycast = () => {};
     return mesh;

@@ -24,17 +24,21 @@ export function labelReach(artwork) {
   return (label.x - centre.x) * right.x + (label.z - centre.z) * right.z + (LABEL_WIDTH * label.scale) / 2;
 }
 
+// How far from the wall something of this height and width fits the screen with
+// a margin.
+export function viewingDistance(height, width, verticalFov, aspect) {
+  const halfView = Math.tan(verticalFov / 2);
+  return FOCUS_MARGIN * Math.max(height / (2 * halfView), width / (2 * halfView * aspect));
+}
+
 export function focusPose(artwork, verticalFov, aspect) {
   const { frame, centre, normal, right } = artwork;
   const leftEdge = -artwork.width / 2;
   const rightEdge = aspect >= LABEL_IN_VIEW_FROM_ASPECT ? labelReach(artwork) : artwork.width / 2;
-  const width = rightEdge - leftEdge;
   const sideways = (leftEdge + rightEdge) / 2;
-  const halfVertical = Math.tan(verticalFov / 2);
-  const halfHorizontal = halfVertical * aspect;
   const distance = Math.max(
     MIN_DISTANCE,
-    FOCUS_MARGIN * Math.max(frame.outerHeight / (2 * halfVertical), width / (2 * halfHorizontal)),
+    viewingDistance(frame.outerHeight, rightEdge - leftEdge, verticalFov, aspect),
   ) + frame.depth;
   return {
     x: centre.x + right.x * sideways + normal.x * distance,

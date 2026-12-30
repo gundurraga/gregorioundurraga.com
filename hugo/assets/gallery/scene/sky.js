@@ -3,15 +3,15 @@
 // walks, seen through the lobby's glass and in its reflections.
 
 import { Mesh, MeshBasicMaterial, BufferGeometry, Float32BufferAttribute, ClampToEdgeWrapping, DoubleSide } from "../vendor/three/three.module.js";
-import { random, canvas, tiledTexture } from "./materials.js";
+import { random, canvas, tiledTexture } from "./drawing.js";
 
 const SKY_RADIUS = 60; // well inside the far plane
 const SKY_STEPS = [24, 8]; // around, up
 const LOWEST = -0.1; // radians below the horizon, hidden by the woods
 
-// The sky, mapped onto a dome: deeper blue overhead, paling
-// to a hazy horizon, with soft flat-bottomed clouds that grow smaller and
-// thinner towards the horizon. u runs round the dome, v from horizon to zenith.
+// Deeper blue overhead, paling to a hazy horizon, with soft flat-bottomed clouds
+// that grow smaller and thinner towards it. u runs round the dome, v from
+// horizon to zenith.
 function drawSky() {
   const width = 1024;
   const height = 256;

@@ -1,10 +1,10 @@
-// Painting textures in three tiers. Small (256 px) for every painting, loaded
-// nearest first; medium (1024 px) for the few that fill enough of the screen;
-// large (2048 px) only for the painting being looked at closely. The paintings
-// in the first view load before anything else, and onFirstView fires once they
-// show, so the page can open on a hung gallery rather than empty frames. Decoding
-// happens off the main thread and at most one texture uploads per frame, so
-// walking never stutters. Demoted tiers are freed at once.
+// Painting textures in three tiers. Small (256 px) for every painting, the
+// largest in view first; medium (1024 px) for the few that fill enough of the
+// screen; large (2048 px) only for the painting being looked at closely. The
+// paintings in the first view load before anything else, and onFirstView fires
+// once they show, so the page can open on a hung gallery rather than empty
+// frames. Decoding happens off the main thread and at most one texture uploads
+// per frame, so walking never stutters. Demoted tiers are freed at once.
 
 import { Texture, SRGBColorSpace, LinearMipmapLinearFilter, Vector3, Frustum, Matrix4 } from "../vendor/three/three.module.js";
 import {
@@ -46,6 +46,7 @@ export function createTextureTiers({ renderer, paintingMeshes, anisotropy, isInS
     firstView = null;
     onFirstView();
   }
+
   // The first view's small textures go before anything else, then the rest by priority.
   const isFirst = ({ entry, tier }) => tier === "small" && Boolean(firstView?.includes(entry));
   const queue = [];

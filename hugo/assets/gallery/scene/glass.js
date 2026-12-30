@@ -122,8 +122,8 @@ export function createGlassMirror(width, height) {
     mirrors.forEach((each) => { each.visible = false; });
     const previousTarget = renderer.getRenderTarget();
     renderer.setRenderTarget(target);
-    // The glass is drawn without writing depth, and that state is still set
-    // here: unlocked, so the clear really empties the mirror's depth.
+    // Whatever was drawn last may have left depth writing off, and the clear
+    // would then leave the mirror's old depth in place.
     renderer.state.buffers.depth.setMask(true);
     renderer.clear();
     renderer.render(scene, virtualCamera);

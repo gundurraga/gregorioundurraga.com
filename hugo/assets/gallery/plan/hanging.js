@@ -9,7 +9,6 @@ import {
   GAP_TO_WIDTH, MIN_GAP, MAX_GAP, MAX_SPREAD, LABEL_TAIL,
 } from "../constants.js";
 
-
 export function gapBetween(leftWidth, rightWidth) {
   const gap = GAP_TO_WIDTH * (leftWidth + rightWidth) / 2;
   return Math.min(MAX_GAP, Math.max(MIN_GAP, gap));
@@ -71,7 +70,9 @@ function distribute(works, segments) {
     cursor += work.width + (next ? gapBetween(work.width, next.width) : 0);
   });
 
-  const overflows = (index) => requiredSpan(buckets[index]) > segments[index].length;
+  // Measured as the works will hang: the largest side by side in the middle can
+  // need more air than they do in viewing order.
+  const overflows = (index) => requiredSpan(arrangeSymmetrically(buckets[index])) > segments[index].length;
   for (let index = 0; index < buckets.length - 1; index += 1) {
     while (overflows(index)) buckets[index + 1].unshift(buckets[index].pop());
   }

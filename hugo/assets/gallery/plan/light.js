@@ -29,7 +29,7 @@ export function ceilingLight(distanceToEdge) {
   return 0.74 * (0.85 + 0.15 * smoothstep(0, 0.5, distanceToEdge));
 }
 
-// Box faces (frames, partitions' edges): lit from above.
+// The faces of small boxes (frames, skirting ends, glazing joints): lit from above.
 export const FACE_LIGHT = { front: 0.93, top: 1, bottom: 0.6, side: 0.82 };
 
 export function toLinear(display) {

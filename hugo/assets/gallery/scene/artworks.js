@@ -4,7 +4,7 @@
 // and share the painting's one image.
 
 import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial } from "../vendor/three/three.module.js";
-import { createSurfaces, addBox, addFace, addQuad, pushVertex, linearAlbedo, toGeometry, isEmpty } from "./surfaces.js";
+import { createSurfaces, addBox, addFace, addQuad, pushVertex, linearAlbedo, toGeometry } from "./surfaces.js";
 import { FACE_LIGHT } from "../plan/light.js";
 import { yawFacing } from "../plan/focus-pose.js";
 import { ON_THE_WALL } from "./materials.js";
@@ -17,7 +17,9 @@ const MAT_BOARD = "#EFEBE2"; // warm ivory: bright white would make the paper lo
 const MAT_BACKING = "#E2DDD2"; // the board behind the floated sheet, a step deeper, so the sheet reads as lying on it
 const MAT_CORE = "#FDFBF6"; // the board's white core, bared by the bevel
 // The floated sheet's shadow on the backing board: light from above, so it
-// shows mostly below the sheet, a hairline at its sides.
+// shows mostly below the sheet, a hairline at its sides. In metres: how far it
+// reaches past the sheet each way (negative stays hidden behind it), how wide
+// its edge fades, and how far in front of the board it lies.
 const PAPER_SHADOW = { side: 0.002, top: -0.0005, bottom: 0.005, softness: 0.004, standOff: 0.0003 };
 const GLASS_LIFT = 0.0005; // the glass rests on the mat
 // Shadows, as shares of how far the frame stands off the wall: a deeper frame
@@ -26,7 +28,7 @@ const FRAME_SHADOW_FALL = 1.3; // in the middle: full right under the frame, gon
 const FRAME_SHADOW_ENDS = 0.45; // how much shorter it falls at the frame's ends
 const FRAME_SHADOW_SOFTNESS = 0.5; // how wide its sides fade
 const FRAME_SHADOW_TAPER = 0.3; // how far its sides draw in towards the middle as it falls
-const WALL_OFFSET = 0.002;
+const WALL_OFFSET = 0.002; // how far in front of the wall a frame's shadow lies
 const CANVAS_LIFT = 0.0005; // the painting plane sits just proud of the canvas box
 // Cassetta profile, in metres: the frieze stops short of the raised outer lip,
 // and a fine sight edge rises around the opening.
@@ -35,26 +37,21 @@ const CASSETTA_LIP_WIDTH = 0.01;
 const CASSETTA_SIGHT_EDGE_WIDTH = 0.008;
 const CASSETTA_SIGHT_EDGE_HEIGHT = 0.006;
 
-function basis(artwork) {
+// The local frame of one canvas: the work's centre, slid along the wall.
+function panelBasis({ centre, right, normal }, panel) {
   return {
-    origin: [artwork.centre.x, artwork.centre.y, artwork.centre.z],
-    right: [artwork.right.x, 0, artwork.right.z],
+    origin: [centre.x + right.x * panel.offset, centre.y, centre.z + right.z * panel.offset],
+    right: [right.x, 0, right.z],
     up: [0, 1, 0],
-    out: [artwork.normal.x, 0, artwork.normal.z],
+    out: [normal.x, 0, normal.z],
   };
-}
-
-// The local frame of one canvas: the work's frame, slid along the wall.
-function panelBasis(artwork, panel) {
-  const frame = basis(artwork);
-  return { ...frame, origin: frame.origin.map((value, index) => value + frame.right[index] * panel.offset) };
 }
 
 // The front of each rail is cut at 45 degrees where it meets the next, as a
 // framer mitres a moulding: the grain turns the corner along the diagonal, and
-// the stiles catch the top light a shade differently from the rails. The
-// outer arris is eased, as sanded wood is, so a fine band there catches the
-// light, and the face darkens a little as it turns into the sight edge.
+// the stiles catch the top light a shade differently from the rails. The outer
+// arris is eased, as sanded wood is, so a fine band there catches the light,
+// and the face darkens a little as it turns into the sight edge.
 const STILE_TONE = 0.95;
 const ARRIS_WIDTH = 0.004;
 const ARRIS_LIGHT = 1.16;
@@ -178,7 +175,7 @@ function addMatFrame(target, plain, glass, shadows, artwork, panel, frameAlbedo)
     ...frame, albedo: linearAlbedo(MAT_BACKING), faces: ["front"], min: [-windowX, windowBottom, 0], max: [windowX, windowTop, back],
   });
   const onBacking = { ...frame, origin: frame.origin.map((value, index) => value + frame.up[index] * size.raise + frame.out[index] * back) };
-  addShadow(shadows, onBacking, panel.widthCm * CENTIMETRE, painting.heightCm * CENTIMETRE, PAPER_SHADOW);
+  addPaperShadow(shadows, onBacking, panel.widthCm * CENTIMETRE, painting.heightCm * CENTIMETRE);
   // The mat's face: full-width strips above and below the window, the sides between.
   for (const [min, max] of [
     [[-innerX, windowTop + thickness], [innerX, innerY]],
@@ -209,36 +206,21 @@ function addMatFrame(target, plain, glass, shadows, artwork, panel, frameAlbedo)
   });
 }
 
-// A soft shadow on the wall. side, top, bottom: how far it reaches past the
-// object each way, in metres (negative stays hidden behind it). softness: how
-// wide its edge fades. standOff: how far in front of the surface it lies. Nine-sliced: the edge maps onto the texture's border
-// and the middle onto its full centre, so every size of work fades alike.
-function addShadow(shadows, { origin, right, up, out }, objectWidth, objectHeight, { side, top, bottom, softness, standOff = WALL_OFFSET }) {
-  const width = objectWidth + 2 * side;
-  const height = objectHeight + top + bottom;
+// Nine-sliced: the shadow's edge maps onto the texture's border and its middle
+// onto the texture's full centre, so every size of sheet fades alike.
+function addPaperShadow(shadows, { origin, right, up, out }, paperWidth, paperHeight) {
+  const { side, top, bottom, softness, standOff } = PAPER_SHADOW;
+  const width = paperWidth + 2 * side;
+  const height = paperHeight + top + bottom;
   const corner = origin.map((value, index) =>
-    value - right[index] * width / 2 - up[index] * (objectHeight / 2 + bottom) + out[index] * standOff);
-  const slices = (length, fade) => {
-    const edge = Math.min(fade, length / 2);
-    return { edge, breaks: [0, edge, length - edge, length] };
-  };
-  const sliceUv = (position, length, edge) => {
-    if (position <= edge) return (position / edge) * 0.5;
-    if (position >= length - edge) return 1 - ((length - position) / edge) * 0.5;
-    return 0.5;
-  };
-  const across = slices(width, softness);
-  const upwards = slices(height, softness);
-  const first = shadows.uvs.length;
-  addQuad(shadows, {
-    origin: corner, uAxis: right, vAxis: up, uBreaks: across.breaks, vBreaks: upwards.breaks,
-    albedo: [1, 1, 1], uvOffset: [0, 0],
-  });
-  const uvs = shadows.uvs;
-  for (let index = first; index < uvs.length; index += 2) {
-    uvs[index] = sliceUv(uvs[index], width, across.edge);
-    uvs[index + 1] = sliceUv(uvs[index + 1], height, upwards.edge);
-  }
+    value - right[index] * width / 2 - up[index] * (paperHeight / 2 + bottom) + out[index] * standOff);
+  const slices = (length) => [0, softness, length - softness, length];
+  const firstUv = shadows.uvs.length;
+  addQuad(shadows, { origin: corner, uAxis: right, vAxis: up, uBreaks: slices(width), vBreaks: slices(height), albedo: [1, 1, 1] });
+  // The quad's own coordinates are in metres: the slices' take their place.
+  const sliceUvs = [0, 0.5, 0.5, 1];
+  shadows.uvs.length = firstUv;
+  shadows.uvs.push(...sliceUvs.flatMap((v) => sliceUvs.flatMap((u) => [u, v])));
 }
 
 // A frame's shadow under the ceiling's light: it falls below the frame, as
@@ -285,7 +267,6 @@ function addFrameShadow(shadows, { origin, right, up, out }, objectWidth, object
   }
 }
 
-
 export function buildFrames(artworks, materials) {
   const group = new Group();
   const plain = createSurfaces();
@@ -306,11 +287,13 @@ export function buildFrames(artworks, materials) {
       addFrameShadow(shadows, panelBasis(artwork, panel), artwork.frame.outerWidth, artwork.frame.outerHeight, artwork.frame.depth);
     }
   }
-  if (!isEmpty(shadows)) group.add(new Mesh(toGeometry(shadows), materials.shadow));
-  for (const [surfaces, material] of [[plain, materials.plainOnTheWall], [wood, materials.frameOak], [gilt, materials.gilt]]) {
-    if (!isEmpty(surfaces)) group.add(new Mesh(toGeometry(surfaces), material));
+  // The collection may have no gilt frame, or no work under glass.
+  for (const [surfaces, material] of [
+    [shadows, materials.shadow], [plain, materials.plainOnTheWall], [wood, materials.frameOak],
+    [gilt, materials.gilt], [glass, materials.frameGlass],
+  ]) {
+    if (surfaces.indices.length > 0) group.add(new Mesh(toGeometry(surfaces), material));
   }
-  if (!isEmpty(glass)) group.add(new Mesh(toGeometry(glass), materials.frameGlass));
   return group;
 }
 

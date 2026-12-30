@@ -28,7 +28,7 @@ test("justified works keep at least their required gap and never exceed the wall
   assert.ok(centres[2] + works[2].width / 2 + LABEL_TAIL <= length + 1e-9);
 });
 
-test("a short wall still centres its group when the air would be too wide", () => {
+test("a wall far too long for its works keeps them together as a group", () => {
   const works = [work("a", 0.5), work("b", 0.5)];
   const centres = justify(works, 30);
   const air = centres[1] - centres[0] - 0.5;
@@ -59,6 +59,13 @@ test("the anchor hangs alone at the centre of its wall", () => {
   const placements = hangRoom(works, segments, { slug: "anchor", segmentId: "end" });
   const onEnd = placements.filter((placement) => placement.segmentId === "end");
   assert.deepEqual(onEnd, [{ slug: "anchor", segmentId: "end", along: 4.5 }]);
+});
+
+test("a wall is measured as its works will hang, largest in the middle", () => {
+  const works = [work("a", 2), work("b", 1), work("c", 1), work("d", 2)];
+  const length = requiredSpan(works);
+  assert.ok(requiredSpan(arrangeSymmetrically(works)) > length);
+  assert.throws(() => hangRoom(works, [{ id: "s", length }]), /overflow/);
 });
 
 test("a room too small for its works fails loudly", () => {

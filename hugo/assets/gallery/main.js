@@ -2,13 +2,15 @@
 // a loop that only draws when something changed.
 
 import {
-  WebGLRenderer, Scene, PerspectiveCamera, Raycaster, Vector2, Vector3, Color, MathUtils,
+  WebGLRenderer, Scene, PerspectiveCamera, Color, MathUtils,
 } from "./vendor/three/three.module.js";
 import { layoutGallery } from "./plan/layout.js";
 import { createMaterials } from "./scene/materials.js";
 import { buildBuilding } from "./scene/building.js";
 import { buildFrames, buildPaintings } from "./scene/artworks.js";
 import { createWallLabels } from "./scene/wall-labels.js";
+import { createHint } from "./runtime/hint.js";
+import { createSight } from "./runtime/sight.js";
 import { createNavigation } from "./runtime/navigation.js";
 import { createTextureTiers } from "./runtime/textures.js";
 import { createDebugOverlay } from "./runtime/debug.js";
@@ -19,11 +21,10 @@ import {
   DEFAULT_VERTICAL_FOV_DEGREES, MIN_HORIZONTAL_FOV_DEGREES, MAX_VERTICAL_FOV_DEGREES, MAX_ZOOM,
 } from "./constants.js";
 
-const SKY = "#DCE4E9"; // a soft overcast
+const BACKGROUND = "#DCE4E9"; // behind the sky dome, only ever glimpsed past its edge
 const NEAR_PLANE = 0.1; // the closest view stands 0.35 m back; a nearer plane only costs depth precision
 const FAR_PLANE = 120;
 const MAX_FRAME_SECONDS = 0.1; // after a stall (tab switch, GC), resume instead of leaping
-const SIGHT_TOLERANCE = 0.05; // a painting's own wall and frame never hide it
 
 // The page's loader stays up until this (see site.js): the paintings in the
 // first view have arrived, or the gallery gave up on 3D.
@@ -52,7 +53,7 @@ function start() {
   const anisotropy = Math.min(MAX_ANISOTROPY, renderer.capabilities.getMaxAnisotropy());
 
   const scene = new Scene();
-  scene.background = new Color(SKY); // behind the sky dome, only ever glimpsed past its edge
+  scene.background = new Color(BACKGROUND);
   const camera = new PerspectiveCamera(DEFAULT_VERTICAL_FOV_DEGREES, 1, NEAR_PLANE, FAR_PLANE);
   const materials = createMaterials(anisotropy);
 
@@ -63,55 +64,9 @@ function start() {
 
   let needsRender = true;
   const requestRender = () => { needsRender = true; };
-  // How to move, in the words of the visitor's device, until they first do.
-  const hint = document.getElementById("gallery-hint");
-  const hintLines = (isTouch ? hint.dataset.touch : hint.dataset.pointer).split("\n");
-  const hintSlots = hint.querySelectorAll("span");
-  if (hintLines.length !== hintSlots.length) {
-    throw new Error(`gallery hint has ${hintLines.length} lines for ${hintSlots.length} gestures`);
-  }
-  hintLines.forEach((line, index) => { hintSlots[index].textContent = line; });
-  // Never over a painting looked at closely (a visitor arriving from a link
-  // lands in front of one): it waits until they step back. Gone for good at
-  // the first move of any kind away from a painting: a tap or click, a key, a scroll.
-  let isHintDismissed = false;
-  let isFocused = false;
-  const showHint = () => { hint.hidden = isHintDismissed || isFocused; };
-  const dismissHint = () => {
-    if (isFocused) return;
-    isHintDismissed = true;
-    showHint();
-  };
-  showHint();
-  canvas.addEventListener("pointerdown", dismissHint);
-  canvas.addEventListener("wheel", dismissHint, { passive: true });
-  window.addEventListener("keydown", dismissHint);
 
-  const raycaster = new Raycaster();
-  const pointer = new Vector2();
-  const blockers = building.group.children.filter((mesh) => !building.floors.includes(mesh));
-  function pick(clientX, clientY) {
-    const bounds = canvas.getBoundingClientRect();
-    pointer.set(((clientX - bounds.left) / bounds.width) * 2 - 1, -((clientY - bounds.top) / bounds.height) * 2 + 1);
-    raycaster.setFromCamera(pointer, camera);
-    const [hit] = raycaster.intersectObjects([...paintings.meshes, ...building.floors, ...blockers], false);
-    if (!hit) return null;
-    if (hit.object.userData.artwork) return { kind: "painting", artwork: hit.object.userData.artwork };
-    if (building.floors.includes(hit.object)) return { kind: "floor", point: { x: hit.point.x, z: hit.point.z } };
-    return null;
-  }
-  // Whether a point on a wall is seen from where the camera stands, not hidden
-  // behind another wall.
-  const sightLine = new Vector3();
-  function isInSight(point) {
-    sightLine.subVectors(point, camera.position);
-    const distance = sightLine.length();
-    raycaster.set(camera.position, sightLine.normalize());
-    raycaster.far = distance - SIGHT_TOLERANCE;
-    const isHidden = raycaster.intersectObjects(blockers, false).length > 0;
-    raycaster.far = Infinity;
-    return !isHidden;
-  }
+  const hint = createHint(canvas, isTouch);
+  const { pick, isInSight } = createSight({ canvas, camera, building, paintingMeshes: paintings.meshes });
 
   // Zoom narrows the lens; the texture tiers see the narrower lens as a closer
   // painting and sharpen it.
@@ -132,14 +87,12 @@ function start() {
   const gestures = createZoomGestures(canvas, (scale) => setZoom(zoomLevel * scale));
   const zoom = { level: () => zoomLevel, reset: () => setZoom(1), isPinching: gestures.isPinching };
 
-  let router = null;
   const navigation = createNavigation({
     canvas, camera, plan, pick, zoom,
     onFocusChange: (artwork) => {
-      isFocused = Boolean(artwork);
-      showHint();
+      hint.focusChanged(artwork);
       requestRender();
-      router?.focusChanged(artwork);
+      router.focusChanged(artwork);
     },
   });
   const textures = createTextureTiers({
@@ -159,7 +112,7 @@ function start() {
   new ResizeObserver(resize).observe(canvas);
   resize();
 
-  router = createRouter({ artworks, navigation });
+  const router = createRouter({ artworks, navigation });
   router.arrive();
 
   const debug = new URLSearchParams(location.search).has("debug")

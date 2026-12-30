@@ -17,6 +17,11 @@ export function linearAlbedo(hex) {
   return [scratchColor.r, scratchColor.g, scratchColor.b];
 }
 
+// The relative luminance of a linear colour, 0 (black) to 1 (white).
+export function luminance([red, green, blue]) {
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
 // Ascending break positions from 0 to length: every step, plus extra ones where
 // light changes fast or edges fall.
 export function breaks(length, step, extra = []) {
@@ -73,25 +78,27 @@ export function addFace(surfaces, { corners, uvs, albedo, lights }) {
 const scale = (vector, amount) => vector.map((component) => component * amount);
 const add = (...vectors) => vectors.reduce((sum, vector) => sum.map((component, index) => component + vector[index]));
 
+// The gilding has a lap at its texture's origin, so a box starts clear of it.
+const BOX_UV_OFFSET = [0.05, 0.05];
+
 // A box in a local frame (right, up, out of the wall) placed at origin. min and
-// max are [u, v, w] in that frame. The back face (against the wall) is omitted;
-// faces lists which of front/top/bottom/left/right to emit.
-export function addBox(surfaces, { origin, right, up, out, min, max, albedo, faces, grainAlongV = false, uvOffset = [0.05, 0.05] }) {
+// max are [u, v, w] in that frame. faces lists which of front/top/bottom/left/
+// right to emit; a back would never show.
+export function addBox(surfaces, { origin, right, up, out, min, max, albedo, faces, grainAlongV = false }) {
   const point = (u, v, w) => add(origin, scale(right, u), scale(up, v), scale(out, w));
   const width = max[0] - min[0];
   const height = max[1] - min[1];
   const depth = max[2] - min[2];
   const quad = (faceOrigin, uAxis, vAxis, uLength, vLength, brightness) => addQuad(surfaces, {
     origin: faceOrigin, uAxis, vAxis, uBreaks: [0, uLength], vBreaks: [0, vLength],
-    albedo, light: () => brightness, uvOffset, swapUv: grainAlongV,
+    albedo, light: () => brightness, uvOffset: BOX_UV_OFFSET, swapUv: grainAlongV,
   });
   const back = scale(out, -1);
-  const emit = new Set(faces ?? ["front", "top", "bottom", "left", "right"]);
-  if (emit.has("front")) quad(point(min[0], min[1], max[2]), right, up, width, height, FACE_LIGHT.front);
-  if (emit.has("top")) quad(point(min[0], max[1], max[2]), right, back, width, depth, FACE_LIGHT.top);
-  if (emit.has("bottom")) quad(point(min[0], min[1], min[2]), right, out, width, depth, FACE_LIGHT.bottom);
-  if (emit.has("right")) quad(point(max[0], min[1], max[2]), back, up, depth, height, FACE_LIGHT.side);
-  if (emit.has("left")) quad(point(min[0], min[1], min[2]), out, up, depth, height, FACE_LIGHT.side);
+  if (faces.includes("front")) quad(point(min[0], min[1], max[2]), right, up, width, height, FACE_LIGHT.front);
+  if (faces.includes("top")) quad(point(min[0], max[1], max[2]), right, back, width, depth, FACE_LIGHT.top);
+  if (faces.includes("bottom")) quad(point(min[0], min[1], min[2]), right, out, width, depth, FACE_LIGHT.bottom);
+  if (faces.includes("right")) quad(point(max[0], min[1], max[2]), back, up, depth, height, FACE_LIGHT.side);
+  if (faces.includes("left")) quad(point(min[0], min[1], min[2]), out, up, depth, height, FACE_LIGHT.side);
 }
 
 export function toGeometry(surfaces) {
@@ -102,8 +109,4 @@ export function toGeometry(surfaces) {
   geometry.setIndex(new Uint32BufferAttribute(surfaces.indices, 1));
   geometry.computeBoundingSphere();
   return geometry;
-}
-
-export function isEmpty(surfaces) {
-  return surfaces.indices.length === 0;
 }

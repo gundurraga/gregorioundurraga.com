@@ -1,11 +1,11 @@
 // The lobby gardens' materials, drawn once at startup like the building's:
 // moss, fair-faced concrete with its form-tie holes, granite, and the woods
-// beyond the garden walls. Unlike the building's neutral textures these
-// carry their own colour; vertex colour adds only the light. The bamboo needs
-// none: its colour is all in its vertices.
+// beyond the garden walls. All but the granite carry their own colour, unlike
+// the building's neutral textures; vertex colour adds only the light. The bamboo
+// needs none: its colour is all in its vertices.
 
 import { MeshBasicMaterial, DoubleSide, ClampToEdgeWrapping } from "../vendor/three/three.module.js";
-import { random, canvas, tiledTexture, speckle, concreteSkin } from "./materials.js";
+import { random, canvas, tiledTexture, speckle, concreteSkin } from "./drawing.js";
 
 export const PANEL_WIDTH = 1.8; // a formwork panel, in metres
 export const PANEL_HEIGHT = 0.9;
@@ -179,10 +179,9 @@ function drawGranite() {
 // The woods beyond the garden walls, as an architect's render shows them: no
 // leaves, no single tree, only soft masses of crowns seen through haze, in
 // greys of green close to the sky's own value, so they read as woods without
-// drawing the eye away from the walls and the garden's own trees. Two
-// layers, the nearer
-// a little darker. Every mass is drawn again a width over, so the band
-// repeats along the horizon without a seam.
+// drawing the eye away from the walls and the bamboo. Two layers, the nearer a
+// little darker. Every mass is drawn again a width over, so the band repeats
+// along the horizon without a seam.
 function drawWoods() {
   const width = 1024;
   const height = 256;
@@ -220,7 +219,7 @@ export function createGardenMaterials(anisotropy) {
     stone: lit(tiledTexture(drawGranite(), GRANITE_METRES, anisotropy)),
     moss: lit(tiledTexture(drawMoss(), 2, anisotropy)),
     concrete: lit(tiledTexture(drawAndoConcrete(), [PANEL_WIDTH * CONCRETE_PANELS, PANEL_HEIGHT * CONCRETE_PANELS], anisotropy)),
-    // Soft-edged, so blended rather than cut out like the leaves.
+    // The crowns' edges are soft, so they blend into the sky.
     woods: lit(woodsTexture(anisotropy), { transparent: true, depthWrite: false }),
     // The glass's body: the faintest green; its reflection is drawn on its inner face (see glass.js).
     glass: new MeshBasicMaterial({ color: 0xdfe9e6, transparent: true, opacity: 0.06, depthWrite: false, side: DoubleSide }),

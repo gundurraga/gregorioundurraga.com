@@ -205,11 +205,12 @@ function addBranch(put, surfaces, { start, heading, length, shade, fits }, next)
   addFan(put, surfaces, { at: pointAt(total, total), out, count: 4 + Math.floor(next() * 4), shade, fits }, next);
 }
 
-// Leaves spread from one point, fanned across the branch and hanging down.
+// Two leaves or more spread from one point, fanned across the branch and
+// hanging down.
 function addFan(put, surfaces, { at, out, count, shade, fits }, next) {
   const across = [-out[1], out[0], 0];
   for (let leaf = 0; leaf < count; leaf += 1) {
-    const spread = (count === 1 ? 0 : (leaf / (count - 1) - 0.5) * 2.2) + (next() - 0.5) * 0.5;
+    const spread = (leaf / (count - 1) - 0.5) * 2.2 + (next() - 0.5) * 0.5;
     const hang = 0.25 + next() * 0.6; // radians below level
     const flat = add(scale(out, Math.cos(spread)), scale(across, Math.sin(spread)));
     const direction = normalise([flat[0] * Math.cos(hang), flat[1] * Math.cos(hang), -Math.sin(hang)]);

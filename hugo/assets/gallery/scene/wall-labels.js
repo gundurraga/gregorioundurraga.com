@@ -7,6 +7,7 @@
 import { CanvasTexture, Mesh, MeshBasicMaterial, PlaneGeometry } from "../vendor/three/three.module.js";
 import { yawFacing } from "../plan/focus-pose.js";
 import { ON_THE_WALL } from "./materials.js";
+import { linearAlbedo, luminance } from "./surfaces.js";
 import {
   LABEL_WIDTH, LABEL_HEIGHT, LABEL_TEXT_START, LABEL_TEXT_FULL, LABEL_TEXT_DROP,
 } from "../constants.js";
@@ -24,14 +25,6 @@ const LIGHT_INK = "#F3F0EA";
 const LIGHT_INK_BELOW = 0.3; // a wall darker than this (relative luminance) takes the light ink
 // Scripts with no italics of their own: their titles stay upright.
 const UPRIGHT_LANGUAGES = ["ja", "ko", "zh"];
-
-function luminance(hex) {
-  const [red, green, blue] = [1, 3, 5].map((start) => {
-    const channel = parseInt(hex.slice(start, start + 2), 16) / 255;
-    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-}
 
 // Words wrap at spaces. A word wider than a line, as whole titles are in
 // Japanese and Chinese, which use no spaces, wraps between its characters.
@@ -113,7 +106,7 @@ export function createWallLabels(artworks) {
     .then(() => { canDraw = true; });
 
   const labels = artworks.map((artwork) => {
-    const ink = luminance(artwork.wallPaint) < LIGHT_INK_BELOW ? LIGHT_INK : DARK_INK;
+    const ink = luminance(linearAlbedo(artwork.wallPaint)) < LIGHT_INK_BELOW ? LIGHT_INK : DARK_INK;
     const material = new MeshBasicMaterial({
       color: ink, transparent: true, depthWrite: false, visible: false, opacity: 0, ...ON_THE_WALL,
     });

@@ -4,9 +4,10 @@
 import { planBuilding } from "./floor-plan.js";
 import { hangRoom, requiredSpan } from "./hanging.js";
 import { frameGeometry } from "./frame-geometry.js";
+import { viewingDistance } from "./focus-pose.js";
 import {
   HANG_CENTER, MIN_BOTTOM_EDGE, LABEL_OFFSET, LABEL_WIDTH, LABEL_HEIGHT, LABEL_CENTER, LABEL_STACK_GAP,
-  LABEL_READING_DISTANCE, READING_ASPECT, FOCUS_MARGIN, DEFAULT_VERTICAL_FOV_DEGREES,
+  LABEL_READING_DISTANCE, READING_ASPECT, DEFAULT_VERTICAL_FOV_DEGREES,
   SET_MAX_SIDE_CM, SET_GAP, PANEL_GAP,
 } from "../constants.js";
 
@@ -60,8 +61,10 @@ function groupSets(works) {
   return units;
 }
 
-function tallest(works) {
-  return works.reduce((best, work) => (work.frame.outerHeight > best.frame.outerHeight ? work : best));
+function tallestIn(units) {
+  return units
+    .flatMap((unit) => unit.members)
+    .reduce((best, work) => (work.frame.outerHeight > best.frame.outerHeight ? work : best));
 }
 
 function pointOn(wall, along) {
@@ -71,11 +74,8 @@ function pointOn(wall, along) {
 // How much larger than 1 cm letters a work's label is set, so it reads from
 // where the work is seen whole: a big work is looked at from further back.
 function labelScaleFor(work) {
-  const halfView = Math.tan((DEFAULT_VERTICAL_FOV_DEGREES * Math.PI) / 360);
-  const seenFrom = FOCUS_MARGIN * Math.max(
-    work.frame.outerHeight / (2 * halfView),
-    work.width / (2 * halfView * READING_ASPECT),
-  ) + work.frame.depth;
+  const verticalFov = (DEFAULT_VERTICAL_FOV_DEGREES * Math.PI) / 180;
+  const seenFrom = viewingDistance(work.frame.outerHeight, work.width, verticalFov, READING_ASPECT) + work.frame.depth;
   return Math.max(1, seenFrom / LABEL_READING_DISTANCE);
 }
 
@@ -110,25 +110,23 @@ export function layoutGallery(data) {
     .map((room) => ({ room, units: groupSets(viewingOrder(works.filter((work) => work.painting.room === room.id))) }))
     .filter(({ units }) => units.length > 0);
 
-  const anchors = new Map();
+  // The last room's tallest work hangs alone on its end wall, in sight from the
+  // lobby through every doorway.
   const lastRoom = rooms[rooms.length - 1];
-  if (lastRoom) {
-    const anchorWork = tallest(lastRoom.units.flatMap((unit) => unit.members));
-    anchors.set(lastRoom.room.id, lastRoom.units.find((unit) => unit.members.includes(anchorWork)));
-  }
+  const anchorWork = lastRoom && tallestIn(lastRoom.units);
+  const anchor = lastRoom?.units.find((unit) => unit.members.includes(anchorWork));
 
   const building = planBuilding(rooms.map(({ room, units }) => ({
     ...room,
-    requiredSpan: requiredSpan(units.filter((unit) => unit !== anchors.get(room.id))),
-    tallestWork: tallest(units.flatMap((unit) => unit.members)).frame.outerHeight,
+    requiredSpan: requiredSpan(units.filter((unit) => unit !== anchor)),
+    tallestWork: tallestIn(units).frame.outerHeight,
   })));
 
   const artworks = rooms.flatMap(({ room, units }) => {
     const planned = building.rooms.find((candidate) => candidate.id === room.id);
-    const anchor = anchors.get(room.id);
     const walls = new Map(planned.segments.map((wall) => [wall.id, wall]));
     const bySlug = new Map(units.map((unit) => [unit.slug, unit]));
-    const anchorPlacement = anchor && { slug: anchor.slug, segmentId: planned.anchorSegmentId };
+    const anchorPlacement = room === lastRoom.room && { slug: anchor.slug, segmentId: planned.anchorSegmentId };
     return hangRoom(units, planned.segments, anchorPlacement).flatMap((placement) =>
       placeUnit(bySlug.get(placement.slug), walls.get(placement.segmentId), placement.along, room.id)
         .map((artwork) => ({ ...artwork, wallPaint: room.wall })));
